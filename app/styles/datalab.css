@@ -1,7 +1,7 @@
 /* LiftSync Data Lab — 深色研究介面，橘色識別。所有選擇器皆在 Data Lab 範圍內，不依賴正式站樣式。 */
 :root {
   color-scheme: dark;
-  --bg: #0e1014; --surface: #151922; --surface-2: #1b2130; --border: #2a3142; --border-strong: #3b445a;
+  --bg: #0e1014; --surface: #151922; --surface-2: #1b2130; --border: #2a3142; --border-strong: #3b445a; --control-border: #7a85a0; /* 控制項邊框：對 --bg／--surface 均 ≥ 3:1（WCAG 1.4.11） */
   --text: #e8eaf0; --muted: #a3adc0; --faint: #7d889e;
   --accent: #ff7a1a; --accent-hover: #ff8f3d; --accent-ink: #14100b; --accent-soft: rgba(255,122,26,.12);
   --synthetic: #b8a4f3; --user: #6ab0ff; --ok: #3ecf8e; --warn: #f5c542; --danger: #ff6b6b;
@@ -30,7 +30,7 @@ small, .muted { color: var(--muted); } .faint { color: var(--faint); }
 .brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
 .brand .mark { width: 12px; height: 12px; background: var(--accent); border-radius: 3px; flex: none; align-self: center; }
 .brand strong { font-size: 1.05rem; white-space: nowrap; } .brand span.sub { color: var(--muted); font-size: .8rem; }
-.menu { position: relative; } .menu > summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
+.menu { position: relative; } .menu > summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface); }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu[open] > summary { border-color: var(--accent); }
 .menu .panel { position: absolute; right: 0; top: calc(100% + 6px); width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); max-height: calc(100vh - 90px); overflow: auto; }
@@ -101,15 +101,15 @@ dl.defs dt { font-weight: 600; } dl.defs dd { margin: 0; color: var(--muted); } 
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px; align-items: start; margin-bottom: 12px; }
 .field { display: grid; gap: 4px; min-width: 0; } .field > label, .field > .lbl { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .field .hint { font-size: .78rem; color: var(--faint); }
-input[type="number"], input[type="text"], select, textarea { width: 100%; min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; padding: 8px 10px; font: inherit; font-family: var(--mono); font-size: .95rem; }
+input[type="number"], input[type="text"], select, textarea { width: 100%; min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--control-border); border-radius: 6px; padding: 8px 10px; font: inherit; font-family: var(--mono); font-size: .95rem; }
 textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
-input:hover, select:hover, textarea:hover { border-color: var(--faint); }
+input:hover, select:hover, textarea:hover { border-color: var(--text); }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
 input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); background: transparent; }
 .range-row { display: grid; grid-template-columns: 1fr 92px; gap: 10px; align-items: center; }
 .radio-row { display: flex; flex-wrap: wrap; gap: 6px 18px; } .radio-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; font-weight: 400; color: var(--text); font-size: .95rem; }
 .radio-row input { accent-color: var(--accent); width: 18px; height: 18px; }
-.btn { min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .btn:hover { border-color: var(--accent); } .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .btn.primary:hover { background: var(--accent-hover); }
 .btn:disabled { opacity: .5; cursor: not-allowed; } .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .error { color: var(--danger); margin: 6px 0; font-size: .9rem; } .error:empty { display: none; }

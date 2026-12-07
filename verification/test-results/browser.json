@@ -10,98 +10,98 @@
    "suite": "根路徑 /",
    "name": "首頁：標題、版本、10 張模組卡片（2 可用／8 開發中）",
    "status": "pass",
-   "ms": 153,
+   "ms": 157,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "導覽：選單列出 10 模組 + 首頁；每個模組可開啟、可返回首頁",
    "status": "pass",
-   "ms": 7441,
+   "ms": 7020,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "導覽：未知模組編號顯示說明、Esc 關閉選單並還原焦點",
    "status": "pass",
-   "ms": 140,
+   "ms": 108,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 計算器：[1,-1] → 均值 0、MAV 1、RMS 1、樣本 std √2、IQR 1，並有計算過程",
    "status": "pass",
-   "ms": 240,
+   "ms": 220,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 計算器：空輸入、單點、缺值、非法輸入、ADC 模式缺 baseline",
    "status": "pass",
-   "ms": 930,
+   "ms": 859,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 計算器：範例按鈕、正負互抵說明、匯出 JSON/CSV 帶來源標記",
    "status": "pass",
-   "ms": 521,
+   "ms": 422,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 波形：窗長改變 → 窗數／partial／覆蓋率重算；無效窗長有錯誤提示",
    "status": "pass",
-   "ms": 763,
+   "ms": 781,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 波形：各範例行為（互抵／近端點／缺樣）與每窗計算過程",
    "status": "pass",
-   "ms": 730,
+   "ms": 666,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 波形：匯出窗摘要／原始點 CSV 帶 synthetic 標記；缺值為空欄",
    "status": "pass",
-   "ms": 314,
+   "ms": 271,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "03 姿態：只改 yaw 加速度不變；pitch/roll 往返；零點不覆蓋原值",
    "status": "pass",
-   "ms": 371,
+   "ms": 317,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "03 角速度積分與格式解析（三欄缺值、九欄、錯誤欄數）",
    "status": "pass",
-   "ms": 420,
+   "ms": 378,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "03 單腕 IMU：換一種軀幹姿勢 → device pitch 相同、軀幹不同",
    "status": "pass",
-   "ms": 364,
+   "ms": 334,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "鍵盤：Tab 順序有可見焦點；Enter 開卡片；以鍵盤操作計算器",
    "status": "pass",
-   "ms": 545,
+   "ms": 483,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "所有請求都落在 base path 之下，且沒有外部網路請求",
    "status": "pass",
-   "ms": 2274,
+   "ms": 2238,
    "detail": {
     "requests": 22
    }
@@ -110,105 +110,105 @@
    "suite": "根路徑 /",
    "name": "響應式：360/390/768/1440 px × 4 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
    "status": "pass",
-   "ms": 12361,
+   "ms": 12496,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "首頁：標題、版本、10 張模組卡片（2 可用／8 開發中）",
    "status": "pass",
-   "ms": 117,
+   "ms": 121,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "導覽：選單列出 10 模組 + 首頁；每個模組可開啟、可返回首頁",
    "status": "pass",
-   "ms": 6932,
+   "ms": 7077,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "導覽：未知模組編號顯示說明、Esc 關閉選單並還原焦點",
    "status": "pass",
-   "ms": 116,
+   "ms": 120,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 計算器：[1,-1] → 均值 0、MAV 1、RMS 1、樣本 std √2、IQR 1，並有計算過程",
    "status": "pass",
-   "ms": 206,
+   "ms": 184,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 計算器：空輸入、單點、缺值、非法輸入、ADC 模式缺 baseline",
    "status": "pass",
-   "ms": 839,
+   "ms": 859,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 計算器：範例按鈕、正負互抵說明、匯出 JSON/CSV 帶來源標記",
    "status": "pass",
-   "ms": 401,
+   "ms": 403,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 波形：窗長改變 → 窗數／partial／覆蓋率重算；無效窗長有錯誤提示",
    "status": "pass",
-   "ms": 724,
+   "ms": 721,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 波形：各範例行為（互抵／近端點／缺樣）與每窗計算過程",
    "status": "pass",
-   "ms": 611,
+   "ms": 594,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "01 波形：匯出窗摘要／原始點 CSV 帶 synthetic 標記；缺值為空欄",
    "status": "pass",
-   "ms": 285,
+   "ms": 251,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "03 姿態：只改 yaw 加速度不變；pitch/roll 往返；零點不覆蓋原值",
    "status": "pass",
-   "ms": 283,
+   "ms": 301,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "03 角速度積分與格式解析（三欄缺值、九欄、錯誤欄數）",
    "status": "pass",
-   "ms": 364,
+   "ms": 381,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "03 單腕 IMU：換一種軀幹姿勢 → device pitch 相同、軀幹不同",
    "status": "pass",
-   "ms": 319,
+   "ms": 342,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "鍵盤：Tab 順序有可見焦點；Enter 開卡片；以鍵盤操作計算器",
    "status": "pass",
-   "ms": 435,
+   "ms": 424,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/data-lab/",
    "name": "所有請求都落在 base path 之下，且沒有外部網路請求",
    "status": "pass",
-   "ms": 2231,
+   "ms": 2216,
    "detail": {
     "requests": 22
    }
@@ -217,14 +217,14 @@
    "suite": "子路徑 /lab/data-lab/",
    "name": "響應式：360/390/768/1440 px × 4 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
    "status": "pass",
-   "ms": 12469,
+   "ms": 12070,
    "detail": null
   },
   {
    "suite": "截圖",
    "name": "桌面／手機截圖（1440、768、390、360 px）",
    "status": "pass",
-   "ms": 12279,
+   "ms": 12011,
    "detail": {
     "files": [
      "home-1440.png",

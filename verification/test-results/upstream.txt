@@ -1,0 +1,12 @@
+  ✔ E01.1 上游 HEAD 等於固定 SHA — d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b
+  ✔ E01.2 上游 git status 乾淨（無修改、無未追蹤檔） — clean
+  ✔ E01.3 上游追蹤檔案數 = 71 — 71
+  ✔ E01.4 baseline 檔案數 = 71 — 71
+  ✔ E01.5 baseline 71 檔與 commit 內容逐檔 SHA-256 相符 — 71/71
+  ✔ E01.6 上游與 baseline 目錄間無符號連結／硬連結 — none
+  ✔ E01.7 Data Lab 專案目錄不在上游或 baseline 目錄之內（反之亦然） — /home/user/liftsync-workspace/LiftSync-Data-Lab
+  ✔ E01.8 Data Lab 沒有任何檔案與上游檔案逐位元相同（不混入上游程式碼） — none
+  ✔ E01.9 上游 remote 仍為公開上游 URL，未新增 fork／其他 remote — origin https://github.com/janet20030402-hue/Muscle-Mentor.git (fetch) origin https://github.com/janet20030402-hue/Muscle-Mentor.git (push)
+  ✔ E01.10 上游為 detached HEAD，且沒有任何本地獨有的提交（未提交、未建立分支） — detached=true, local-only commits=0
+
+上游完整性：10/10 通過 → verification/upstream_integrity.json

@@ -123,3 +123,14 @@ test('E01 隔離：Data Lab 無任何檔案與上游基準逐位元相同（需�
   const base = new Map(walk(process.env.LIFTSYNC_BASELINE).map(f => [sha(f), f]));
   for (const f of walk(ROOT).filter(x => !/\/(\.git|docs\/handoff|deliverables|verification)\//.test(x))) assert.ok(!base.has(sha(f)), `${rel(f)} 與上游檔案相同：${base.get(sha(f))}`);
 });
+
+test('U02 色彩對比（由 CSS 代幣計算）：文字 ≥ 4.5:1，控制項邊框 ≥ 3:1', () => {
+  const css = read(join(APP, 'styles/datalab.css')), tok = {};
+  for (const m of css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)) tok[m[1]] = m[2];
+  const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(tok[a]), lum(tok[b])].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const text = [['text', 'bg'], ['text', 'surface'], ['muted', 'bg'], ['muted', 'surface'], ['muted', 'surface-2'], ['faint', 'bg'], ['faint', 'surface'], ['faint', 'surface-2'],
+    ['accent', 'bg'], ['accent', 'surface'], ['accent-ink', 'accent'], ['synthetic', 'bg'], ['user', 'bg'], ['danger', 'bg'], ['warn', 'surface'], ['ok', 'bg']];
+  for (const [a, b] of text) assert.ok(ratio(a, b) >= 4.5, `${a} on ${b} = ${ratio(a, b).toFixed(2)}`);
+  for (const b of ['bg', 'surface', 'surface-2']) assert.ok(ratio('control-border', b) >= 3, `control-border on ${b} = ${ratio('control-border', b).toFixed(2)}`);
+});

@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-07T04:24:56.236Z",
+  "platform": "Linux 6.18.44-fc-v1252 x64",
+  "cwd_project": "/home/user/liftsync-workspace/LiftSync-Data-Lab",
+  "node": "v22.23.5",
+  "npm": "10.9.9",
+  "python": "Python 3.13.18",
+  "git": "git version 2.43.0",
+  "playwright": "1.63.0",
+  "chromium": "158.0.8127.88",
+  "github_cli_authenticated": false,
+  "github_cli_note": "未通過認證（GH_TOKEN 無效或未設定）；僅以公開 HTTPS 唯讀取得上游，未嘗試任何寫入。",
+  "github_account": "無法取得：未認證。",
+  "upstream_access": "公開 HTTPS 唯讀 clone；未推送、未建立 PR、未部署。",
+  "git_global_config_modified": false,
+  "git_repo_local_identity": "(使用既有全域身分，未更動)",
+  "project_is_standalone_repo": true
+}
