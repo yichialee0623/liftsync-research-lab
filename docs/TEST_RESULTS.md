@@ -1,11 +1,11 @@
 # 測試結果（V0.1）
 
-> 由 `scripts/run-verification.mjs` 於 2026-12-07T04:24:56.236Z 對 commit `04d0f72c403eb3ddf8864fa3f4a361d16f51dc61`（工作樹乾淨）實際執行後產生。原始輸出在 `verification/test-results/`。
+> 由 `scripts/run-verification.mjs` 於 2026-12-07T04:28:54.340Z 對 commit `d0f452cff04403eade7dae9d16a6c990cfdda105`（工作樹乾淨）實際執行後產生。原始輸出在 `verification/test-results/`。
 
 ## 摘要
 | 項目 | 結果 |
 |---|---|
-| 單元／契約測試（node:test） | 77 通過／0 失敗／0 略過（共 77） |
+| 單元／契約測試（node:test） | 78 通過／0 失敗／0 略過（共 78） |
 | 上游完整性（E01） | 10 通過／0 失敗；固定 commit `d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b` |
 | 瀏覽器端到端（Playwright，Chromium 158.0.8127.88） | 31/31 通過 |
 | 替代啟動 `python3 -m http.server`（冒煙） | 6 通過／0 失敗 |
