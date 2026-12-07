@@ -1,0 +1,429 @@
+{
+ "verified_at": "2026-12-07T04:22:35.636Z",
+ "upstream": "https://github.com/janet20030402-hue/Muscle-Mentor",
+ "pinned_commit": "d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b",
+ "tracked_files": 71,
+ "summary": {
+  "pass": 10,
+  "fail": 0
+ },
+ "checks": [
+  {
+   "id": "E01.1",
+   "name": "上游 HEAD 等於固定 SHA",
+   "pass": true,
+   "detail": "d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b"
+  },
+  {
+   "id": "E01.2",
+   "name": "上游 git status 乾淨（無修改、無未追蹤檔）",
+   "pass": true,
+   "detail": "clean"
+  },
+  {
+   "id": "E01.3",
+   "name": "上游追蹤檔案數 = 71",
+   "pass": true,
+   "detail": "71"
+  },
+  {
+   "id": "E01.4",
+   "name": "baseline 檔案數 = 71",
+   "pass": true,
+   "detail": "71"
+  },
+  {
+   "id": "E01.5",
+   "name": "baseline 71 檔與 commit 內容逐檔 SHA-256 相符",
+   "pass": true,
+   "detail": "71/71"
+  },
+  {
+   "id": "E01.6",
+   "name": "上游與 baseline 目錄間無符號連結／硬連結",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "E01.7",
+   "name": "Data Lab 專案目錄不在上游或 baseline 目錄之內（反之亦然）",
+   "pass": true,
+   "detail": "/home/user/liftsync-workspace/LiftSync-Data-Lab"
+  },
+  {
+   "id": "E01.8",
+   "name": "Data Lab 沒有任何檔案與上游檔案逐位元相同（不混入上游程式碼）",
+   "pass": true,
+   "detail": "none"
+  },
+  {
+   "id": "E01.9",
+   "name": "上游 remote 仍為公開上游 URL，未新增 fork／其他 remote",
+   "pass": true,
+   "detail": "origin https://github.com/janet20030402-hue/Muscle-Mentor.git (fetch) origin https://github.com/janet20030402-hue/Muscle-Mentor.git (push)"
+  },
+  {
+   "id": "E01.10",
+   "name": "上游為 detached HEAD，且沒有任何本地獨有的提交（未提交、未建立分支）",
+   "pass": true,
+   "detail": "detached=true, local-only commits=0"
+  }
+ ],
+ "files": [
+  {
+   "path": "DEPLOY_CHECKS.txt",
+   "bytes": 1053,
+   "sha256": "00f9258ba8ecb232641e3f60c38262b52020691a6697271851146b51c7a67100"
+  },
+  {
+   "path": "PUBLIC_FILES.json",
+   "bytes": 630,
+   "sha256": "07737549de71357343c72e69e4ebf4337a6877c6a063a68ef66f00299d1e27cb"
+  },
+  {
+   "path": "README.md",
+   "bytes": 4157,
+   "sha256": "a4f03f139afa6095916571a9479477b8ae76fe64589f9642d9721a95da45e367"
+  },
+  {
+   "path": "SOURCE_SHA256.json",
+   "bytes": 4164,
+   "sha256": "8e79b61c0173c970b6f334d50c2f17f0d51a2fddb16c8d7059b46f479d8130fe"
+  },
+  {
+   "path": "annotate.css",
+   "bytes": 2150,
+   "sha256": "d5b634996c767075350de5cfd470ca62b14c1b5ef74be22b7e13663c8f789694"
+  },
+  {
+   "path": "annotate.html",
+   "bytes": 7382,
+   "sha256": "11805d56ecb843f8642f6a8e43830e6b6857e44ad1f97e436921f6897a722a05"
+  },
+  {
+   "path": "annotate.mjs",
+   "bytes": 30042,
+   "sha256": "241886a48f74fbc2d1ae9adde8a3686c79b2a448777d6ba8436c5518794f44e4"
+  },
+  {
+   "path": "annotation-core.mjs",
+   "bytes": 8850,
+   "sha256": "d0ee3346f7ed8143cba20544fc2995f959c8d33bd634b5ca1328d5bef7bb34af"
+  },
+  {
+   "path": "annotation.test.mjs",
+   "bytes": 2770,
+   "sha256": "7b18290b9638bb45c780460f64fa99ebfb8b412fab3d0eb33828910355ccc86c"
+  },
+  {
+   "path": "app.py",
+   "bytes": 2965,
+   "sha256": "8b8d76bfea1dce802c8a99dbefb43645a69fd571bf6fdc49dafa09136e98b735"
+  },
+  {
+   "path": "cloud-help.html",
+   "bytes": 2154,
+   "sha256": "625fb43a33f3f7e94c7ddb31b9ad535e4721c9948a8793a6b5c3fd99b8c82111"
+  },
+  {
+   "path": "cloud.css",
+   "bytes": 304,
+   "sha256": "984496221c12595f90e34f2a41cc364b16eaf22af0ee22798669f849c4d07736"
+  },
+  {
+   "path": "cnn-ui.mjs",
+   "bytes": 5206,
+   "sha256": "a6cba0b57bb95ba34e285e9d90e3706b07b2c03a5acd6a86f59a33a6da542132"
+  },
+  {
+   "path": "cnn.css",
+   "bytes": 2502,
+   "sha256": "cda7fe9abeed87971b6fa904ff41d1face9b730b8070cd2a67c73b3b9b16e1ac"
+  },
+  {
+   "path": "cnn.mjs",
+   "bytes": 3891,
+   "sha256": "51deb0555ec1c6c49789159e50282c3883997e10c8c1bcdd34c5a21d8f65bef3"
+  },
+  {
+   "path": "dual-core.mjs",
+   "bytes": 10211,
+   "sha256": "cad2cdd28f22fb1d8be1c38b2fd5e07309450eabd9e0abaa5cb6eb60f1efeb46"
+  },
+  {
+   "path": "dual-transport.mjs",
+   "bytes": 5664,
+   "sha256": "f414ad3a04adc5184a8c36378964fc4ec8c3e1403c04383fc4ccce847e8e21ca"
+  },
+  {
+   "path": "dual-ui.mjs",
+   "bytes": 29683,
+   "sha256": "bb0c6485fceca088c189db724a19533ca65b7d986bb0d6ebb9b87f18941bf3bc"
+  },
+  {
+   "path": "dual.css",
+   "bytes": 20797,
+   "sha256": "20a348a412d244a1fd54291067906176ee0924b79b20dc2e73d1ae3881cc1638"
+  },
+  {
+   "path": "flow-ui.mjs",
+   "bytes": 9525,
+   "sha256": "64988808cb1d4c495c1efe7a924142a89f05322f8ec64883fe7ccb4a9f6c3af2"
+  },
+  {
+   "path": "flow.css",
+   "bytes": 13415,
+   "sha256": "0ef4180b4fa29823ae2530e44aae3b4792a9d32158e8e3921df5bcd09ce6a13c"
+  },
+  {
+   "path": "gunicorn_conf.py",
+   "bytes": 130,
+   "sha256": "5cd6d18a59cfbed2102f4ddc97f353d39ca7a251c6f7cff68ad9887a62d8c790"
+  },
+  {
+   "path": "history-store.mjs",
+   "bytes": 1972,
+   "sha256": "07ec743b0dee694456960293e9c7b4cf5ab5c988fbaf8d95d7229cb055534c2d"
+  },
+  {
+   "path": "imu-panel.mjs",
+   "bytes": 3759,
+   "sha256": "b145f7b0724855e5d9b0806cebef0bc5d2df06e05290f498112d1c296e23e0f2"
+  },
+  {
+   "path": "imu-panel.test.mjs",
+   "bytes": 1101,
+   "sha256": "3d42e13b9788001fdb32856a53355f87668561aaa2781d936c0260c12c7dd5ba"
+  },
+  {
+   "path": "index.html",
+   "bytes": 19536,
+   "sha256": "2f240e1ae642da3c68f8d3253ff788df1ed9e36f8c6abff6a7695aa5206b91cc"
+  },
+  {
+   "path": "render.yaml",
+   "bytes": 221,
+   "sha256": "8c9d0694c95cdbe0e9254112331cb46fb35280f6b0d219c9c4e309fc586abdf8"
+  },
+  {
+   "path": "requirements.txt",
+   "bytes": 17,
+   "sha256": "f0962c42e3f87f0d4e77779c4c06314b9018f81f93d70e475f39842ea6667696"
+  },
+  {
+   "path": "rowing-cues.mjs",
+   "bytes": 2283,
+   "sha256": "8e8da5ae93cc832c105934013995d2167cf7e1762a4015984d3bb63f8444dfc6"
+  },
+  {
+   "path": "rowing-cues.test.mjs",
+   "bytes": 2252,
+   "sha256": "a5bd9c28b6d716a8b0ed1f6469ef95e879c9a42a8abc424a76e2f705700fcff3"
+  },
+  {
+   "path": "serial.mjs",
+   "bytes": 10288,
+   "sha256": "e29d39bc14f819ecc564dfa630e082243f02957e1d54695becbc879b05deffe1"
+  },
+  {
+   "path": "serial.test.mjs",
+   "bytes": 4095,
+   "sha256": "449ff711615b3c3c81fec93ea5fa18baaeaf50a599df97a4a673aa9b6b05dcee"
+  },
+  {
+   "path": "site-config.json",
+   "bytes": 518,
+   "sha256": "f8a6fef777fb577b88e631e3f3f7c605c679935f8a6d4b5351540a23330fc6e7"
+  },
+  {
+   "path": "site-config.mjs",
+   "bytes": 1158,
+   "sha256": "32cb4c9aa731e9044dffb9608925ef3662bcd9a01333163fd5f207827f1c8677"
+  },
+  {
+   "path": "test_deploy.py",
+   "bytes": 2618,
+   "sha256": "62a06b17fcf51dd2d1cbbc150a2c2072907763c1d4b030f3838b9065c846ce51"
+  },
+  {
+   "path": "tests/annotation.test.mjs",
+   "bytes": 2770,
+   "sha256": "7b18290b9638bb45c780460f64fa99ebfb8b412fab3d0eb33828910355ccc86c"
+  },
+  {
+   "path": "tests/imu-panel.test.mjs",
+   "bytes": 1101,
+   "sha256": "3d42e13b9788001fdb32856a53355f87668561aaa2781d936c0260c12c7dd5ba"
+  },
+  {
+   "path": "tests/rowing-cues.test.mjs",
+   "bytes": 2252,
+   "sha256": "a5bd9c28b6d716a8b0ed1f6469ef95e879c9a42a8abc424a76e2f705700fcff3"
+  },
+  {
+   "path": "tests/serial.test.mjs",
+   "bytes": 4095,
+   "sha256": "449ff711615b3c3c81fec93ea5fa18baaeaf50a599df97a4a673aa9b6b05dcee"
+  },
+  {
+   "path": "tests/test_deploy.py",
+   "bytes": 2618,
+   "sha256": "62a06b17fcf51dd2d1cbbc150a2c2072907763c1d4b030f3838b9065c846ce51"
+  },
+  {
+   "path": "web/annotate.css",
+   "bytes": 2150,
+   "sha256": "d5b634996c767075350de5cfd470ca62b14c1b5ef74be22b7e13663c8f789694"
+  },
+  {
+   "path": "web/annotate.html",
+   "bytes": 7382,
+   "sha256": "11805d56ecb843f8642f6a8e43830e6b6857e44ad1f97e436921f6897a722a05"
+  },
+  {
+   "path": "web/annotate.mjs",
+   "bytes": 30042,
+   "sha256": "241886a48f74fbc2d1ae9adde8a3686c79b2a448777d6ba8436c5518794f44e4"
+  },
+  {
+   "path": "web/annotation-core.mjs",
+   "bytes": 8850,
+   "sha256": "d0ee3346f7ed8143cba20544fc2995f959c8d33bd634b5ca1328d5bef7bb34af"
+  },
+  {
+   "path": "web/assets/1ee8e.svg",
+   "bytes": 375,
+   "sha256": "677453c65c787f2fca6b6bcb054cbd6705045b26849450544e2831db0f6a464c"
+  },
+  {
+   "path": "web/assets/22fd0.png",
+   "bytes": 1368031,
+   "sha256": "b2ca2c4a62671a9ba713acea6c1ebb3e3319c8e682e9e77d88c02482d6a52998"
+  },
+  {
+   "path": "web/assets/d4731.svg",
+   "bytes": 358,
+   "sha256": "33080ac050a03a68c8db05cd0c5731862bf7d570a6ebd8ca9c27de557c9755e5"
+  },
+  {
+   "path": "web/assets/flow/row-exercise.png",
+   "bytes": 2456243,
+   "sha256": "4b5c8a63dc5076a3b257065a48a4e5045b2f939023b496e3234486afd1c3eb44"
+  },
+  {
+   "path": "web/assets/flow/row-prepare.svg",
+   "bytes": 1285,
+   "sha256": "7e6d92ebeb4a28ab02287fceb8146d7e41e43d4ada84d570475e7e4ae3655099"
+  },
+  {
+   "path": "web/assets/flow/row-pull.svg",
+   "bytes": 1481,
+   "sha256": "94b8db2761f741aa55199e795dcff8d310c4ad6eeef7805448839795d4511252"
+  },
+  {
+   "path": "web/assets/flow/row-return.svg",
+   "bytes": 1480,
+   "sha256": "0c515415b246f26c328fbf35145fc6749ebabdbc6633cc92d316eee11b0cbf83"
+  },
+  {
+   "path": "web/assets/flow/wrist-wear.png",
+   "bytes": 1668431,
+   "sha256": "811d6d7464ec8f22c0f9c9231db99ae682aa783db7841cdca910339a2d624fca"
+  },
+  {
+   "path": "web/cloud-help.html",
+   "bytes": 2154,
+   "sha256": "625fb43a33f3f7e94c7ddb31b9ad535e4721c9948a8793a6b5c3fd99b8c82111"
+  },
+  {
+   "path": "web/cloud.css",
+   "bytes": 304,
+   "sha256": "984496221c12595f90e34f2a41cc364b16eaf22af0ee22798669f849c4d07736"
+  },
+  {
+   "path": "web/cnn-ui.mjs",
+   "bytes": 5206,
+   "sha256": "a6cba0b57bb95ba34e285e9d90e3706b07b2c03a5acd6a86f59a33a6da542132"
+  },
+  {
+   "path": "web/cnn.css",
+   "bytes": 2502,
+   "sha256": "cda7fe9abeed87971b6fa904ff41d1face9b730b8070cd2a67c73b3b9b16e1ac"
+  },
+  {
+   "path": "web/cnn.mjs",
+   "bytes": 3891,
+   "sha256": "51deb0555ec1c6c49789159e50282c3883997e10c8c1bcdd34c5a21d8f65bef3"
+  },
+  {
+   "path": "web/dual-core.mjs",
+   "bytes": 10211,
+   "sha256": "cad2cdd28f22fb1d8be1c38b2fd5e07309450eabd9e0abaa5cb6eb60f1efeb46"
+  },
+  {
+   "path": "web/dual-transport.mjs",
+   "bytes": 5664,
+   "sha256": "f414ad3a04adc5184a8c36378964fc4ec8c3e1403c04383fc4ccce847e8e21ca"
+  },
+  {
+   "path": "web/dual-ui.mjs",
+   "bytes": 29683,
+   "sha256": "bb0c6485fceca088c189db724a19533ca65b7d986bb0d6ebb9b87f18941bf3bc"
+  },
+  {
+   "path": "web/dual.css",
+   "bytes": 20797,
+   "sha256": "20a348a412d244a1fd54291067906176ee0924b79b20dc2e73d1ae3881cc1638"
+  },
+  {
+   "path": "web/flow-ui.mjs",
+   "bytes": 9525,
+   "sha256": "64988808cb1d4c495c1efe7a924142a89f05322f8ec64883fe7ccb4a9f6c3af2"
+  },
+  {
+   "path": "web/flow.css",
+   "bytes": 13415,
+   "sha256": "0ef4180b4fa29823ae2530e44aae3b4792a9d32158e8e3921df5bcd09ce6a13c"
+  },
+  {
+   "path": "web/history-store.mjs",
+   "bytes": 1972,
+   "sha256": "07ec743b0dee694456960293e9c7b4cf5ab5c988fbaf8d95d7229cb055534c2d"
+  },
+  {
+   "path": "web/imu-panel.mjs",
+   "bytes": 3759,
+   "sha256": "b145f7b0724855e5d9b0806cebef0bc5d2df06e05290f498112d1c296e23e0f2"
+  },
+  {
+   "path": "web/index.html",
+   "bytes": 19536,
+   "sha256": "2f240e1ae642da3c68f8d3253ff788df1ed9e36f8c6abff6a7695aa5206b91cc"
+  },
+  {
+   "path": "web/rowing-cues.mjs",
+   "bytes": 2283,
+   "sha256": "8e8da5ae93cc832c105934013995d2167cf7e1762a4015984d3bb63f8444dfc6"
+  },
+  {
+   "path": "web/serial.mjs",
+   "bytes": 10288,
+   "sha256": "e29d39bc14f819ecc564dfa630e082243f02957e1d54695becbc879b05deffe1"
+  },
+  {
+   "path": "web/site-config.json",
+   "bytes": 518,
+   "sha256": "f8a6fef777fb577b88e631e3f3f7c605c679935f8a6d4b5351540a23330fc6e7"
+  },
+  {
+   "path": "web/site-config.mjs",
+   "bytes": 1158,
+   "sha256": "32cb4c9aa731e9044dffb9608925ef3662bcd9a01333163fd5f207827f1c8677"
+  },
+  {
+   "path": "上傳GitHub與連接Render.txt",
+   "bytes": 2310,
+   "sha256": "6631b730b3499eab95bc9ffe767b9cc9ed32d064b955da6e5863a29dcb364e78"
+  }
+ ]
+}

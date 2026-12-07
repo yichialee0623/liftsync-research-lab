@@ -1,0 +1,51 @@
+{
+ "schema_version": "liftsync-datalab-export-v0.1",
+ "app": "LiftSync Data Lab",
+ "app_version": "0.1.0",
+ "source_kind": "synthetic",
+ "export_permission": "synthetic",
+ "contains_human_measurement": false,
+ "notice": "合成教學資料（SYNTHETIC）— 非人體量測，不可作為研究資料或動作標準。",
+ "dataset": "imu_format_examples_v0.1",
+ "generator": {
+  "name": "liftsync-datalab/make-fixtures",
+  "version": "0.1.0",
+  "prng": "mulberry32 + Box-Muller"
+ },
+ "axis_convention": {
+  "id": "datalab_teaching_zyx_v1",
+  "verified_against_firmware": false
+ },
+ "columns_3": [
+  "device_ms",
+  "pitch",
+  "roll"
+ ],
+ "columns_9": [
+  "device_ms",
+  "pitch",
+  "roll",
+  "ax_g",
+  "ay_g",
+  "az_g",
+  "gx_dps",
+  "gy_dps",
+  "gz_dps"
+ ],
+ "lines_3col": [
+  "1000,0,10",
+  "1100,1.87,9.96",
+  "1200,3.71,9.84",
+  "1300,5.49,9.63",
+  "1400,7.19,9.35",
+  "1500,8.78,8.98"
+ ],
+ "lines_9col": [
+  "1000,0,10,0.000,0.174,0.985,0.00,0.00,0.00",
+  "1100,1.87,9.96,-0.033,0.173,0.984,0.10,-0.20,0.00",
+  "1200,3.71,9.84,-0.065,0.171,0.983,0.20,-0.40,0.00",
+  "1300,5.49,9.63,-0.096,0.167,0.981,0.30,-0.60,0.00",
+  "1400,7.19,9.35,-0.125,0.161,0.979,0.40,-0.80,0.00",
+  "1500,8.78,8.98,-0.153,0.154,0.976,0.50,-1.00,0.00"
+ ]
+}

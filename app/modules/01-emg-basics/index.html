@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>01 EMG 基礎教學 — LiftSync Data Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../styles/datalab.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container">
+  <nav class="crumbs" aria-label="路徑"><a href="../../index.html" id="crumb-home">首頁</a> / 模組 01</nav>
+  <div class="page-head">
+    <h1>01 EMG 基礎教學</h1>
+    <div class="tags"><span class="badge available">可用 · v0.1</span><span class="badge synthetic">SYNTHETIC 合成範例</span><span class="badge user">計算器：USER-ENTERED</span></div>
+    <p class="lead">從 ADC counts 讀到 baseline、difference、MAV、RMS：先弄清楚每個數字「是什麼、單位、怎麼算」，再用小型數列親手驗算。</p>
+    <div class="notice synthetic" role="note"><strong>本頁的波形全部是合成教學資料（SYNTHETIC）。</strong>由固定種子產生，不是任何人體量測，不可作為研究資料、門檻或動作標準。</div>
+  </div>
+  <ul class="toc" aria-label="本頁章節">
+    <li><a href="#concepts">1 概念與公式</a></li><li><a href="#rates">2 三種頻率</a></li><li><a href="#waveform">3 原始波形與窗摘要</a></li>
+    <li><a href="#rails">4 近端點與雜訊</a></li><li><a href="#calc">5 數列計算器</a></li><li><a href="#limits">6 這份資料不能做什麼</a></li>
+  </ul>
+
+  <section class="section" id="concepts" aria-labelledby="concepts-h">
+    <h2 id="concepts-h"><span class="n">1</span>從 ADC counts 到 MAV／RMS</h2>
+    <dl class="defs prose wide">
+      <dt>ADC counts</dt><dd>類比數位轉換器輸出的整數讀值，單位是 <b>counts</b>。上游協定接受 0–1023。解析度位元數與參考電壓目前沒有記錄在資料中（<code>adc_resolution_bits</code>、<code>adc_reference_v</code> 為 null），因此本頁<b>不把 counts 換算成電壓</b>。</dd>
+      <dt>baseline（基準）</dt><dd>靜止時的參考 counts。它是一個參考值，不是「真正的零」。</dd>
+      <dt>x<sub>i</sub>（相對基準值）</dt><dd>每個讀值相對基準的偏移。MAV 與 RMS 都是對 x<sub>i</sub> 計算，不是對原始 ADC 計算。<div class="formula">x_i = adc_i − baseline        <span class="u">[ADC counts]</span></div></dd>
+      <dt>difference</dt><dd>平均 ADC 減 baseline，帶正負號，所以正負偏移會<b>互抵</b>。<div class="formula">difference = mean(adc_i) − baseline = mean(x_i)</div></dd>
+      <dt>MAV</dt><dd>Mean Absolute Value：先取絕對值再平均，正負不會互抵。<div class="formula">MAV = (1/N) · Σ |x_i|        <span class="u">[ADC counts]</span></div></dd>
+      <dt>RMS</dt><dd>Root Mean Square：平方、平均、開根號。對大偏移比 MAV 更敏感。<div class="formula">RMS = √( (1/N) · Σ x_i² )    <span class="u">[ADC counts]</span></div></dd>
+      <dt>MAV 與 RMS 的關係</dt><dd>恆有 RMS ≥ MAV；只有當所有 |x<sub>i</sub>| 相同時相等（例如 [1, −1] 的 MAV = RMS = 1）。對零均值的高斯雜訊，MAV/RMS ≈ 0.8；這是統計性質，不是門檻。</dd>
+    </dl>
+    <p class="prose">上游板端韌體對每一組 <b>32 次讀取</b>同時輸出平均 ADC、MAV 與 RMS（來源：Phase 0 報告 §4–§5）。所以板端資料裡的 MAV/RMS 是「窗摘要」，原始的 32 個點並沒有被保存。</p>
+  </section>
+
+  <section class="section" id="rates" aria-labelledby="rates-h">
+    <h2 id="rates-h"><span class="n">2</span>取樣頻率、輸出頻率、畫面頻率不是同一件事</h2>
+    <div class="flow" role="group" aria-label="資料從 ADC 讀取到畫面的三個階段">
+      <div><span class="k">① 取樣（ADC read）</span><b>每組 32 次讀取</b><p>單次 ADC 取樣時鐘、類比頻寬尚未確認。</p></div>
+      <div><span class="k">② 輸出（output rows）</span><b>每組 → 1 筆摘要</b><p>平均 ADC、MAV、RMS 與端點計數。</p></div>
+      <div><span class="k">③ 畫面（redraw）</span><b>瀏覽器重繪</b><p>與資料輸出節奏獨立，不代表取樣。</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <caption>三種頻率（數值引自 Phase 0 報告 §4／§7；Data Lab 未重新量測）</caption>
+      <thead><tr><th scope="col">名稱</th><th scope="col">意義</th><th scope="col">已知數值與界線</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">取樣頻率</th><td>ADC 每秒讀取幾次</td><td>未確認。32 只是「一組讀值的個數」，<b>不能反推取樣頻率</b>，也不能還原連續原始波形。</td></tr>
+        <tr><th scope="row">輸出頻率</th><td>每秒輸出幾筆摘要列，以 (n−1)／板端時間跨度計</td><td>新版 EMG 特徵約 59.85–59.95 筆/秒；舊檔約 69–72 筆/秒。</td></tr>
+        <tr><th scope="row">畫面頻率</th><td>瀏覽器多久重繪一次</td><td>上游約每 40 ms 可重繪一次；100 ms 是匯出窗口；示意資料 EMG 50 Hz、IMU 10 Hz。</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="section" id="waveform" aria-labelledby="waveform-h">
+    <h2 id="waveform-h"><span class="n">3</span>原始波形與窗摘要 <span class="badge synthetic">SYNTHETIC</span></h2>
+    <p class="prose">挑一個固定的合成範例，改變窗長，看每個窗的 MAV／RMS／difference 如何重算。窗的範圍是 <code>[start, end)</code>（含起點、不含終點）；最後不足一窗的部分保留為 <b>partial</b>，並顯示覆蓋率。缺值不補 0。</p>
+    <div class="panel-box">
+      <div class="controls">
+        <div class="field"><label for="ex-select">合成範例</label><select id="ex-select"></select></div>
+        <div class="field"><label for="win-size">窗長（樣本數）</label><input id="win-size" type="number" min="1" max="250" step="1" value="32" inputmode="numeric"><span class="hint">板端韌體的窗為 32 次讀取</span></div>
+        <div class="field"><label for="baseline">baseline（ADC counts）</label><input id="baseline" type="number" min="0" max="1023" step="1" value="512" inputmode="decimal"><span class="hint" id="baseline-hint"></span></div>
+        <div class="field"><label for="fs">假設取樣頻率（Hz）</label><input id="fs" type="number" min="1" step="1" value="1000" inputmode="decimal"><span class="hint">僅用來換算示意時間；不是 LiftSync 實測值</span></div>
+      </div>
+      <div class="field"><label for="win-pick">檢視第幾個窗（0 起算）</label>
+        <div class="range-row"><input id="win-pick" type="range" min="0" max="0" step="1" value="0"><input id="win-pick-num" type="number" min="0" max="0" step="1" value="0" aria-label="窗編號（數值輸入）"></div></div>
+      <p class="error" id="wf-error" role="alert"></p>
+    </div>
+    <div id="wf-desc" class="prose"></div>
+    <div class="stats" id="wf-stats" aria-live="polite"></div>
+    <figure class="chart" id="chart1-fig"><div class="legend" id="chart1-legend"></div><div id="chart1"></div><figcaption id="chart1-cap"></figcaption></figure>
+    <figure class="chart" id="chart2-fig"><div class="legend" id="chart2-legend"></div><div id="chart2"></div><figcaption id="chart2-cap"></figcaption></figure>
+    <h3>被選窗的計算過程</h3>
+    <div id="wf-detail" class="panel-box"></div>
+    <div id="wf-compare" class="notice info"></div>
+    <h3>各窗摘要</h3>
+    <div class="table-wrap tall" role="region" aria-label="各窗摘要表（可捲動）" tabindex="0"><table id="wf-table"></table></div>
+    <div class="btn-row">
+      <button class="btn" type="button" id="export-win">匯出窗摘要 CSV（SYNTHETIC）</button>
+      <button class="btn" type="button" id="export-raw">匯出原始點 CSV（SYNTHETIC）</button>
+    </div>
+  </section>
+
+  <section class="section" id="rails" aria-labelledby="rails-h">
+    <h2 id="rails-h"><span class="n">4</span>近端點與雜訊</h2>
+    <div class="compare">
+      <div><h3>近端點（rail）</h3><p>ADC 讀值貼近上下端點（≤10 或 ≥1000 counts）時，放大器可能已飽和，波形被削頂，MAV/RMS 會被低估。≤10／≥1000 是韌體的<b>工程警示設定</b>，不是品質判定標準。</p><p class="need"><button class="btn" type="button" data-load="rails">載入「近端點」範例</button></p></div>
+      <div><h3>雜訊（noise floor）</h3><p>靜止時讀值仍會在基準附近抖動，所以 MAV/RMS 不是 0。活動比較要看相對這個雜訊底的增量，而不是看絕對值。</p><p class="need"><button class="btn" type="button" data-load="rest">載入「靜止」範例</button></p></div>
+      <div><h3>缺樣（missing）</h3><p>掉包或缺列時，該位置是「沒有資料」而不是 0。窗內只用有效值計算，並回報有效數；整窗缺值則結果不可得。</p><p class="need"><button class="btn" type="button" data-load="gaps">載入「缺樣」範例</button></p></div>
+    </div>
+  </section>
+
+  <section class="section" id="calc" aria-labelledby="calc-h">
+    <h2 id="calc-h"><span class="n">5</span>數列計算器 <span class="badge user">USER-ENTERED</span></h2>
+    <p class="prose">輸入一串數字，立即顯示均值、中位數、樣本標準差（ddof=1）、IQR、MAV、RMS 與計算過程。先選擇<b>輸入語意</b>：你輸入的是「已相對基準的 x<sub>i</sub>」，還是「原始 ADC counts」。</p>
+    <div class="panel-box">
+      <div class="field"><span class="lbl" id="mode-lbl">輸入語意</span>
+        <div class="radio-row" role="radiogroup" aria-labelledby="mode-lbl">
+          <label><input type="radio" name="mode" value="relative" checked> 相對基準值 x<sub>i</sub>（MAV/RMS 直接計算）</label>
+          <label><input type="radio" name="mode" value="adc"> 原始 ADC counts（需要 baseline：x<sub>i</sub> = 輸入 − baseline）</label>
+        </div></div>
+      <div class="controls">
+        <div class="field"><label for="series-in">數列</label><textarea id="series-in" spellcheck="false" aria-describedby="series-hint series-err" placeholder="例：1, -1">1, -1</textarea>
+          <span class="hint" id="series-hint">以逗號、分號、空白或換行分隔。空欄位或 NA／null／— 視為缺值（不當作 0）。</span></div>
+        <div class="field"><label for="calc-baseline">baseline（ADC counts）</label><input id="calc-baseline" type="number" step="any" inputmode="decimal" disabled aria-describedby="calc-baseline-hint"><span class="hint" id="calc-baseline-hint">僅「原始 ADC counts」模式使用；留空則 MAV/RMS 不可得（不會預設為 0）。</span></div>
+      </div>
+      <div class="btn-row" id="examples-row"></div>
+      <p class="error" id="series-err" role="alert"></p>
+    </div>
+    <div class="stats" id="calc-stats" aria-live="polite"></div>
+    <div id="calc-notes"></div>
+    <h3>計算過程</h3>
+    <div id="calc-steps"></div>
+    <div class="btn-row">
+      <button class="btn" type="button" id="export-calc-json">匯出計算結果 JSON</button>
+      <button class="btn" type="button" id="export-calc-csv">匯出計算結果 CSV</button>
+    </div>
+    <div class="notice" role="note"><strong>計算約定。</strong>樣本標準差分母為 n−1（ddof=1），單點時不可得；IQR = Q3 − Q1，分位數採線性插值（R-7，等同 NumPy <code>linear</code>、Excel <code>QUARTILE.INC</code>），版次 <code>linear_r7_v1</code>；平均／中位數／標準差／IQR 針對輸入值，MAV/RMS 針對 x<sub>i</sub>。完整定義見 <code>docs/MATH_CONVENTIONS.md</code>。</div>
+  </section>
+
+  <section class="section" id="limits" aria-labelledby="limits-h">
+    <h2 id="limits-h"><span class="n">6</span>這份資料不能做什麼</h2>
+    <ul class="prose">
+      <li>現有板端資料多為 32 讀值的摘要：<b>無法從平均 ADC 還原原始波形</b>。「窗 RMS 的平均」與「用整段原始點重算的 RMS」是不同的統計量（第 3 節有數值對照）。</li>
+      <li>頻譜與疲勞分析需要已確認取樣率、頻寬、抗混疊的連續原始 sEMG；目前摘要資料不支援。</li>
+      <li>MAV/RMS 是 ADC counts 的幅度摘要，不是肌力，也不是「動作正確與否」。不同肌肉、貼點、裝置、基準與負重之間不能直接比較。</li>
+      <li>V0.1 沒有可核對的人工真值，因此不提供門檻、姿勢評分或分類效能。</li>
+    </ul>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<noscript><p class="container">此頁面需要 JavaScript（ES modules）。</p></noscript>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

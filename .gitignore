@@ -1,0 +1,12 @@
+# 本專案不收錄：上游參考、原始研究資料、憑證、交付產物
+reference/
+data-private/
+deliverables/*
+!deliverables/.gitkeep
+verification/test-results/tmp/
+node_modules/
+*.log
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>03 IMU 基礎教學 — LiftSync Data Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../styles/datalab.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container">
+  <nav class="crumbs" aria-label="路徑"><a href="../../index.html">首頁</a> / 模組 03</nav>
+  <div class="page-head">
+    <h1>03 IMU 基礎教學</h1>
+    <div class="tags"><span class="badge available">可用 · v0.1</span><span class="badge synthetic">SYNTHETIC 合成姿態</span></div>
+    <p class="lead">加速度（g）、角速度（°/s）、pitch／roll／yaw、座標與零點，以及三欄與九欄資料格式。最重要的是分清楚：IMU 量到的是<b>裝置</b>的姿態，不是人體的關節角或軀幹角。</p>
+    <div class="notice synthetic" role="note"><strong>本頁所有姿態與波形皆為合成示意（SYNTHETIC）。</strong>不是人體量測，也不評分任何姿勢。</div>
+    <div class="notice warn" role="note"><strong>座標慣例是教學慣例，不是已證實的韌體定義。</strong>本頁採 X 向前、Y 向左、Z 向上；靜止水平時 az≈+1 g。上游九欄韌體的實際座標定義、濾波與取樣率待確認（Phase 0 §4）；實機資料必須記錄 <code>axis_convention</code>。</div>
+  </div>
+  <ul class="toc" aria-label="本頁章節">
+    <li><a href="#three">1 三種角度</a></li><li><a href="#quantities">2 感測量</a></li><li><a href="#attitude">3 姿態示意</a></li><li><a href="#zero">4 零點校正</a></li>
+    <li><a href="#gyro">5 角速度積分</a></li><li><a href="#formats">6 三欄／九欄</a></li><li><a href="#wrist">7 單腕 IMU 的限制</a></li>
+  </ul>
+
+  <section class="section" id="three" aria-labelledby="three-h">
+    <h2 id="three-h"><span class="n">1</span>別把三種「角度」混為一談</h2>
+    <div class="compare">
+      <div><h3>裝置姿態（device attitude）</h3><p>IMU 這顆裝置本身相對重力（與參考姿態）的方向，例如 pitch、roll。</p><p class="need"><b>IMU 直接提供。</b>與裝置戴在哪裡、朝哪個方向有關。</p></div>
+      <div><h3>人體關節角（joint angle）</h3><p>兩個身體節段之間的相對角，例如肘屈曲角。</p><p class="need"><b>單顆 IMU 無法提供。</b>至少需要兩個節段各一個感測器加上人體模型，或影片等其他量測。</p></div>
+      <div><h3>軀幹角（trunk angle）</h3><p>軀幹節段相對垂直的前傾／側傾。</p><p class="need"><b>手腕上的 IMU 無法提供。</b>需要軀幹上的量測或影片；第 7 節有互動示範。</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="quantities" aria-labelledby="quantities-h">
+    <h2 id="quantities-h"><span class="n">2</span>IMU 輸出的是什麼</h2>
+    <div class="table-wrap"><table>
+      <caption>九欄資料的每個欄位（欄位名與單位對應 Phase 1 資料字典）</caption>
+      <thead><tr><th scope="col">欄位</th><th scope="col">單位</th><th scope="col">意義</th><th scope="col">注意</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>device_ms</code></th><td>ms</td><td>裝置時間</td><td>以裝置開機為基準；重置會開新 epoch。不是主機時間。</td></tr>
+        <tr><th scope="row"><code>pitch</code>、<code>roll</code></th><td>deg</td><td>裝置相對傾角</td><td>由加速度計（重力方向）推得；需要零點與座標慣例才有意義。</td></tr>
+        <tr><th scope="row"><code>ax_g</code>、<code>ay_g</code>、<code>az_g</code></th><td>g</td><td>三軸加速度</td><td><b>含重力</b>。靜止水平時，向上的那一軸約 ±1 g（不是 0）。</td></tr>
+        <tr><th scope="row"><code>gx_dps</code>、<code>gy_dps</code>、<code>gz_dps</code></th><td>deg/s</td><td>三軸角速度</td><td><b>是旋轉速率，不是角度</b>。積分才得角度，且會累積偏差（第 5 節）。</td></tr>
+        <tr><th scope="row">yaw</th><td>deg</td><td>繞重力軸的朝向</td><td><b>本資料格式沒有 yaw 欄位。</b>六軸（加速度＋陀螺儀）無磁力計，無法穩定量得 yaw；舊三欄韌體也沒有量測 yaw。</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="section" id="attitude" aria-labelledby="attitude-h">
+    <h2 id="attitude-h"><span class="n">3</span>互動姿態示意 <span class="badge synthetic">SYNTHETIC</span></h2>
+    <p class="prose">拖動 pitch、roll、yaw，看裝置如何旋轉，以及靜止時加速度計讀到什麼。<b>試試只改 yaw：</b>裝置朝向變了，但加速度讀值完全不變——因為繞重力軸旋轉不會改變重力在裝置上的分量，所以加速度計看不到 yaw。</p>
+    <div class="stage">
+      <div class="viz"><div id="attitude-viz"></div><p class="muted" id="attitude-cap"></p></div>
+      <div>
+        <div class="panel-box">
+          <div class="field"><label for="pitch-r">pitch（°，繞 Y）</label><div class="range-row"><input id="pitch-r" type="range" min="-85" max="85" step="1" value="0"><input id="pitch-n" type="number" min="-85" max="85" step="1" value="0" aria-label="pitch 數值（°）"></div></div>
+          <div class="field"><label for="roll-r">roll（°，繞 X）</label><div class="range-row"><input id="roll-r" type="range" min="-180" max="180" step="1" value="0"><input id="roll-n" type="number" min="-180" max="180" step="1" value="0" aria-label="roll 數值（°）"></div></div>
+          <div class="field"><label for="yaw-r">yaw（°，繞 Z／重力軸）</label><div class="range-row"><input id="yaw-r" type="range" min="-180" max="180" step="1" value="0"><input id="yaw-n" type="number" min="-180" max="180" step="1" value="0" aria-label="yaw 數值（°）"></div><span class="hint">加速度計無法觀測 yaw</span></div>
+          <div class="btn-row"><button class="btn" type="button" id="pose-reset">重設為水平</button><button class="btn" type="button" id="pose-tilt">示範姿態：pitch 30°、roll 20°</button><button class="btn" type="button" id="pose-export">匯出此姿態 JSON（SYNTHETIC）</button></div>
+        </div>
+        <div class="stats readout" id="att-readout" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="formula">靜止時的加速度計讀值（教學慣例，單位 g）
+ax = −sin(pitch)
+ay =  cos(pitch)·sin(roll)
+az =  cos(pitch)·cos(roll)
+反推：pitch = atan2(−ax, √(ay²+az²))，roll = atan2(ay, az)；yaw 不出現在任何一式。</div>
+    <p class="prose muted">|a| ≈ 1 g 時讀值主要是重力，較適合以加速度估計傾角；裝置有運動加速度時 |a| 會偏離 1 g，估計的傾角就不可靠。本頁不設定任何「通過／不通過」門檻。</p>
+  </section>
+
+  <section class="section" id="zero" aria-labelledby="zero-h">
+    <h2 id="zero-h"><span class="n">4</span>零點校正（zero）</h2>
+    <p class="prose">零點是「把目前姿態當成 0°」的參考。相對傾角 = 原始傾角 − 零點。<b>原始值不會被覆蓋</b>：零點另存為變換參數並帶有 <code>zero_id</code>。舊檔沒有零點身份時記為 <code>unknown</code>，不能假設它是歸零過的。</p>
+    <div class="btn-row"><button class="btn primary" type="button" id="zero-set">將目前 pitch／roll 設為零點</button><button class="btn" type="button" id="zero-clear">清除零點</button></div>
+    <div class="table-wrap"><table id="zero-table" class="mini-table compact"><caption>零點前後對照（單位：deg；數值來自上方合成姿態）</caption></table></div>
+  </section>
+
+  <section class="section" id="gyro" aria-labelledby="gyro-h">
+    <h2 id="gyro-h"><span class="n">5</span>角速度不是角度：積分與漂移</h2>
+    <p class="prose">角度變化 Δθ = ∫(角速度 + 偏差) dt。感測器靜止時角速度也可能有微小偏差（bias），積分後就會「轉」出一個不存在的角度。</p>
+    <div class="panel-box"><div class="controls">
+      <div class="field"><label for="g-rate">真實角速度（°/s）</label><input id="g-rate" type="number" step="any" value="10" inputmode="decimal"></div>
+      <div class="field"><label for="g-bias">偏差 bias（°/s）</label><input id="g-bias" type="number" step="any" value="0.5" inputmode="decimal"></div>
+      <div class="field"><label for="g-time">持續時間（s）</label><input id="g-time" type="number" min="0" step="any" value="5" inputmode="decimal"></div>
+    </div><p class="error" id="g-err" role="alert"></p><div class="stats" id="g-out" aria-live="polite"></div></div>
+  </section>
+
+  <section class="section" id="formats" aria-labelledby="formats-h">
+    <h2 id="formats-h"><span class="n">6</span>三欄與九欄資料格式 <span class="badge synthetic">SYNTHETIC 範例</span></h2>
+    <div class="table-wrap"><table>
+      <caption>兩種 IMU 文字格式（上游基準 d8d2519 的解析規則：欄數須為 3 或 9、全為數字、device_ms 為非負整數、|pitch|、|roll| ≤ 720）</caption>
+      <thead><tr><th scope="col">格式</th><th scope="col">欄位順序</th><th scope="col">能做什麼</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">三欄（舊）</th><td><code>device_ms, pitch, roll</code></td><td>顯示裝置相對傾角。<b>沒有加速度與角速度</b>：這些欄位是「缺值」，不是 0。沒有 yaw。</td></tr>
+        <tr><th scope="row">九欄（新）</th><td><code>device_ms, pitch, roll, ax_g, ay_g, az_g, gx_dps, gy_dps, gz_dps</code></td><td>傾角、含重力的三軸加速度與三軸角速度。仍沒有 yaw。</td></tr>
+      </tbody></table></div>
+    <div class="panel-box">
+      <div class="field"><label for="imu-line">貼上一行 IMU 文字</label><input id="imu-line" type="text" spellcheck="false" autocomplete="off" value="1000,12.5,-3.25" aria-describedby="imu-line-err"><span class="hint">逗號分隔；試試三欄、九欄或錯誤的欄數。</span></div>
+      <div class="btn-row"><button class="btn" type="button" id="imu-ex3">載入三欄範例</button><button class="btn" type="button" id="imu-ex9">載入九欄範例</button><button class="btn" type="button" id="imu-bad">載入錯誤範例（5 欄）</button></div>
+      <p class="error" id="imu-line-err" role="alert"></p>
+      <div id="imu-parse" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="section" id="wrist" aria-labelledby="wrist-h">
+    <h2 id="wrist-h"><span class="n">7</span>單顆手腕 IMU 為什麼不能判定軀幹姿勢 <span class="badge synthetic">教學簡化模型</span></h2>
+    <p class="prose">下面是側視平面的簡化串聯（髖→肩→肘→腕）。裝置固定在前臂，量到的 device pitch = 前臂軸相對水平的仰角。調整任一關節，再按「換成另一種軀幹姿勢」——<b>device pitch 完全相同，身體姿態卻不同。</b>這是平面、剛體、單一 pitch 的示意，不是人體量測模型。</p>
+    <div class="stage">
+      <div class="viz"><div id="wrist-viz"></div><p class="muted" id="wrist-cap"></p></div>
+      <div>
+        <div class="panel-box">
+          <div class="field"><label for="tr-r">軀幹前傾（°，0＝直立）</label><div class="range-row"><input id="tr-r" type="range" min="-10" max="70" step="1" value="20"><input id="tr-n" type="number" min="-10" max="70" step="1" value="20" aria-label="軀幹前傾數值（°）"></div></div>
+          <div class="field"><label for="sh-r">肩屈曲（°，0＝手臂垂下）</label><div class="range-row"><input id="sh-r" type="range" min="-30" max="150" step="1" value="80"><input id="sh-n" type="number" min="-30" max="150" step="1" value="80" aria-label="肩屈曲數值（°）"></div></div>
+          <div class="field"><label for="el-r">肘屈曲（°，0＝伸直）</label><div class="range-row"><input id="el-r" type="range" min="0" max="145" step="1" value="30"><input id="el-n" type="number" min="0" max="145" step="1" value="30" aria-label="肘屈曲數值（°）"></div></div>
+          <div class="btn-row"><button class="btn primary" type="button" id="alt-toggle">換成另一種軀幹姿勢（device pitch 不變）</button><button class="btn" type="button" id="alt-clear">只顯示目前姿勢</button></div>
+        </div>
+        <div class="stats readout" id="wrist-readout" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="formula">device_pitch = 肩屈曲 + 肘屈曲 − 軀幹前傾 − 90° + 安裝偏角（本示意為 0）
+軀幹前傾 +Δ 與肩屈曲 +Δ 互相抵銷 → 同一個 device pitch ⇐ 無窮多種身體姿態</div>
+    <p class="prose">要判定軀幹姿勢，需要軀幹上的感測器或影片等額外量測，並且在有人工真值之前，不能用任何未驗證的門檻去「評分」。</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<noscript><p class="container">此頁面需要 JavaScript（ES modules）。</p></noscript>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

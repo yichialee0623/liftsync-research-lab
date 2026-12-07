@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>LiftSync Data Lab — Sensor Analytics &amp; Engineering Validation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles/datalab.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container">
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title">LiftSync Data Lab</h1>
+    <p class="tag">Sensor Analytics &amp; Engineering Validation</p>
+    <p class="muted">獨立的教學、數據分析與工程驗證平台，聚焦「驗證數據的標準」：感測器基礎、數據品質、量測重複性與模型驗證。本平台不接手正式產品維護，也不評分任何人的動作。</p>
+    <div class="meta" id="hero-meta"></div>
+  </section>
+
+  <section aria-labelledby="modules-h" class="section">
+    <h2 id="modules-h">10 個模組</h2>
+    <p class="muted" id="modules-summary"></p>
+    <ul class="cards" id="module-cards"><li class="muted">需要啟用 JavaScript 才能顯示模組卡片。</li></ul>
+  </section>
+
+  <section aria-labelledby="road-h" class="section">
+    <h2 id="road-h">版本路線</h2>
+    <ul class="roadmap" id="roadmap"></ul>
+    <p class="muted">V0.1 只提供教學入口。完整模擬器在 v0.2；真實資料瀏覽、品質與統計在 v0.3。尚未開發的模組只提供導覽與待開發說明，不冒充可用功能。</p>
+  </section>
+
+  <section aria-labelledby="scope-h" class="section">
+    <h2 id="scope-h">資料與使用界線（V0.1）</h2>
+    <div class="notice synthetic"><strong>合成資料一律標示。</strong>畫面與匯出檔都帶有 <code>source_kind=synthetic</code>；使用者在計算器輸入的數值標為 <code>user_entered</code>，來源未驗證。</div>
+    <ul class="prose">
+      <li>V0.1 不載入、不上傳任何真實人體量測資料；所有運算在本機瀏覽器完成。</li>
+      <li>現有 EMG 板端資料多為 32 讀值的摘要（平均 ADC、MAV、RMS），不能從平均 ADC 還原原始波形，也不能做可靠的頻譜或疲勞分析。</li>
+      <li>尚無可核對的人工真值，因此不提供任何門檻、姿勢評分或分類效能宣稱。</li>
+    </ul>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<noscript><p class="container">此頁面需要 JavaScript（ES modules）。請以本機 HTTP 伺服器開啟，不支援 file:// 直接開啟。</p></noscript>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>
