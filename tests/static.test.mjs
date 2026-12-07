@@ -6,6 +6,7 @@ import { resolve, relative, dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { MODULES } from '../app/domain/modules.mjs';
+import { SECRET_RE, FORBIDDEN_FILE_RE } from '../scripts/secret-scan.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), APP = join(ROOT, 'app');
 const walk = (d, out = []) => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
@@ -107,12 +108,11 @@ test('版本一致：package.json、provenance、首頁', async () => {
 
 test('P01：被追蹤檔案不含憑證樣式；不含原始資料／影片', () => {
   let tracked; try { tracked = execFileSync('git', ['-C', ROOT, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { tracked = walk(ROOT).map(rel).filter(f => !f.startsWith('.git/') && !f.startsWith('deliverables/')); }
-  const secret = /(ghp_|gho_|github_pat_|glpat-|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[abp]-|sk-[A-Za-z0-9]{20,}|(?:password|passwd|secret|api[_-]?key)\s*[:=]\s*['"][^'"]{6,})/i;
   const textExt = new Set(['.mjs', '.js', '.json', '.html', '.css', '.md', '.txt', '.csv', '.yml', '.yaml']);
   for (const f of tracked) {
     const e = extname(f).toLowerCase();
-    assert.ok(!['.mp4', '.mov', '.webm', '.avi', '.mkv', '.pem', '.key', '.p12'].includes(e), `不應收錄 ${f}`);
-    if (textExt.has(e) && !f.startsWith('docs/handoff/') && f !== 'tests/static.test.mjs' /* 本檔定義掃描樣式，會自我命中 */) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), secret, `${f} 疑似含憑證`);
+    assert.ok(!FORBIDDEN_FILE_RE.test(f), `不應收錄 ${f}`);
+    if (textExt.has(e) && !f.startsWith('docs/handoff/')) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), SECRET_RE, `${f} 疑似含憑證`);
   }
   assert.ok(!tracked.some(f => /^(reference|data-private)\//.test(f)), '參考/私有資料不得被追蹤');
 });

@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, lstatSync,
 import { resolve, join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { SECRET_RE, FORBIDDEN_FILE_RE } from './secret-scan.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, ...opts });
@@ -32,9 +33,8 @@ const pkgDir = join(stage, NAME);
 const ALLOWED_TOP = new Set(['app', 'docs', 'scripts', 'tests', 'verification', 'README.md', 'CHANGELOG.md', 'package.json', '.gitignore', 'deliverables']);
 const files = walk(pkgDir).map(f => relative(pkgDir, f));
 const badTop = [...new Set(files.map(f => f.split('/')[0]))].filter(t => !ALLOWED_TOP.has(t));
-const forbidden = files.filter(f => /(^|\/)(reference|data-private|node_modules)\/|\.(mp4|mov|webm|avi|mkv|pem|key|p12|env)$|(^|\/)\.env/i.test(f));
-const secret = /(ghp_|gho_|github_pat_|glpat-|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[abp]-|sk-[A-Za-z0-9]{20,})/;
-const secretHits = files.filter(f => /\.(mjs|js|json|html|css|md|txt|csv|yml|yaml)$/i.test(f) && !f.startsWith('docs/handoff/') && f !== 'tests/static.test.mjs' && secret.test(readFileSync(join(pkgDir, f), 'utf8')));
+const forbidden = files.filter(f => FORBIDDEN_FILE_RE.test(f));
+const secretHits = files.filter(f => /\.(mjs|js|json|html|css|md|txt|csv|yml|yaml)$/i.test(f) && !f.startsWith('docs/handoff/') && SECRET_RE.test(readFileSync(join(pkgDir, f), 'utf8')));
 step('P01 白名單：頂層只含允許項目', badTop.length === 0, badTop.join(',') || `${files.length} 檔`);
 step('P01 無原始資料／影片／憑證／參考 clone／node_modules', forbidden.length === 0, forbidden.join(',') || 'none');
 step('P01 無憑證樣式字串', secretHits.length === 0, secretHits.join(',') || 'none');
