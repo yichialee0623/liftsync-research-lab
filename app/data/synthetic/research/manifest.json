@@ -1,0 +1,204 @@
+{
+  "schema": "liftsync-research-fixtures-v0.1",
+  "notice": "SYNTHETIC 合成驗證資料：非人體量測，不可作為研究結果或動作標準。",
+  "generator": {
+    "name": "liftsync-research-lab/make-research-fixtures",
+    "version": "0.1.0",
+    "prng": "mulberry32 + Box-Muller",
+    "upstream_blobs": {
+      "serial.mjs": "9f436e1423b7426fbf5929bd35e25c38e6006bf0",
+      "dual-core.mjs": "edfe15afdaa442aa1ce6b9973c1953ab74403e36",
+      "rowing-cues.mjs": "5bf8d4968c88c66454611334f406ed405c504f99"
+    }
+  },
+  "files": [
+    {
+      "file": "SYN_A_biceps_emg_features.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-A",
+      "muscle": "肱二頭肌（合成）",
+      "configuration": "SYN-cfg1 右側肌腹中段",
+      "expected_format": "emg_features_usb_v1",
+      "made_by": "上游 NanoRecorder.exportFiles",
+      "note": "含 33.2 s 合成偽影（近上端點）與 seq 1500 缺 F 行（上游協定行為：features 檔該序號缺列）。",
+      "bytes": 386913,
+      "sha256": "69c12948a0f7c89b80d9ca33ce13c215e9301236793e90fce509d4a09cba116b"
+    },
+    {
+      "file": "SYN_A_biceps_emg_compatible.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-A",
+      "muscle": "肱二頭肌（合成）",
+      "configuration": "SYN-cfg1 右側肌腹中段",
+      "expected_format": "emg_legacy_4col",
+      "made_by": "上游 NanoRecorder.exportFiles（舊四欄相容檔）",
+      "note": "舊版四欄格式：只有平均 ADC、基準、差值。",
+      "bytes": 74406,
+      "sha256": "61d3495d5cbcf249115f08f48cd22cf519ce63ddf04df20b81ba3375e38a677e"
+    },
+    {
+      "file": "SYN_A_imu_3col.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-A",
+      "expected_format": "imu_raw_3col",
+      "made_by": "本腳本（M5 三欄序列行格式；以上游 IMUProtocol 驗證）",
+      "note": "板端時鐘與 EMG 不同源，時間軸未同步。",
+      "bytes": 13177,
+      "sha256": "d7d67f62c11b917c6aaa436c8c6aac8cc9362ff0e2ae89662255faa61b77757e"
+    },
+    {
+      "file": "SYN_A_imu_9col.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-A",
+      "expected_format": "imu_raw_9col",
+      "made_by": "本腳本（M5 九欄序列行格式；以上游 IMUProtocol 驗證）",
+      "note": "同上，九欄含加速度（含重力）與角速度。",
+      "bytes": 39668,
+      "sha256": "9d1da6b8d812accbec494df1c711fa80901550843a4034a547d6af8d323ed8e4"
+    },
+    {
+      "file": "SYN_B_biceps_session.json",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-B",
+      "muscle": "肱二頭肌（合成）",
+      "configuration": "SYN-cfg1 右側肌腹中段",
+      "expected_format": "session_json_v1",
+      "made_by": "上游 makeSession/addSample/exportSessionFiles（kind=demo，來源 simulated）",
+      "note": "含 70 秒提示協議標記（kind=protocol_cue_not_observed_action）。",
+      "bytes": 2078849,
+      "sha256": "72ade13740e2e5061441ddd3f9e4998e276618a9643d6d2bfddab81825557497"
+    },
+    {
+      "file": "SYN_B_biceps_emg_features_session.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-B",
+      "expected_format": "emg_features_session_v1",
+      "made_by": "上游 exportSessionFiles",
+      "bytes": 367479,
+      "sha256": "ab6f2662f4f76ef6d3b728db856023517b05008a7bd47180a6795b3e901bcf73"
+    },
+    {
+      "file": "SYN_B_imu_session.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-B",
+      "expected_format": "imu_csv_session_v1",
+      "made_by": "上游 exportSessionFiles",
+      "bytes": 56045,
+      "sha256": "e66b8353f29af92cf4d5547a7ab1bd3235d2fd35e11aff1e3f14da7329f0d274"
+    },
+    {
+      "file": "SYN_B_markers.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-B",
+      "expected_format": "markers_csv_v1",
+      "made_by": "上游 exportSessionFiles",
+      "bytes": 857,
+      "sha256": "8ca0aa2a5093f492cf40138949dc913df4ec581e69722fe06fb39f05a737d569"
+    },
+    {
+      "file": "SYN_C_forearm_emg_features.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-C",
+      "muscle": "前臂屈肌（合成）",
+      "configuration": "SYN-cfg2 前臂掌側",
+      "expected_format": "emg_features_usb_v1",
+      "made_by": "上游 NanoRecorder.exportFiles",
+      "note": "不同肌肉：分析頁必須分開，不得與 SYN-A／B 比較。",
+      "bytes": 387409,
+      "sha256": "7b812dbd1689d7cdf8b671f8700dc0eca65e7af8e4ab612f9e939a6784d4725c"
+    },
+    {
+      "file": "SYN_D_biceps_emg_features.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-D",
+      "muscle": "肱二頭肌（合成）",
+      "configuration": "SYN-cfg1 右側肌腹中段",
+      "expected_format": "emg_features_usb_v1",
+      "made_by": "上游 NanoRecorder.exportFiles",
+      "note": "與 SYN-A 同肌肉、同配置，可比較。",
+      "bytes": 386766,
+      "sha256": "ed8894e4e95c6890763e26c052779757c6fd4bb0150157f5dd18cfbe13de91f4"
+    },
+    {
+      "file": "SYN_FAULTS_emg_features.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-FAULTS",
+      "expected_format": "emg_features_usb_v1",
+      "made_by": "SYN-A 上游輸出 + 文字故障注入",
+      "injected": [
+        "第 601–606 列：mav_adc 空白、rms_adc 為 NaN（缺值）",
+        "第 1801–2100 列：baseline 512→530（基準變化）",
+        "刪除原第 2501–2525 列（漏序 25 筆、時間缺口約 0.42 s）",
+        "第 3201 列起 device_ms 倒退 30000 ms（時間重置）"
+      ],
+      "bytes": 384964,
+      "sha256": "32508da445c1c4c9a62431a6142fdcc96f27ee49a70a75235411f75b80320814"
+    },
+    {
+      "file": "SYN_FAULTS_legacy_ground.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-FAULTS",
+      "expected_format": "emg_legacy_4col",
+      "made_by": "本腳本",
+      "injected": [
+        "596 列 emg_adc、baseline、difference 全為 0（模擬接地對照／未接電極）"
+      ],
+      "bytes": 7109,
+      "sha256": "465877f5a2a141ce7d6818803a8d628a69d27d8f7d8dead30840a0de0ec84d37"
+    },
+    {
+      "file": "SYN_FAULTS_imu_9col.csv",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-FAULTS",
+      "expected_format": "imu_raw_9col",
+      "made_by": "SYN-A 九欄 + 文字故障注入",
+      "injected": [
+        "刪除第 301–320 列（約 2 s 停更）",
+        "第 101 列：ax_g 空白",
+        "第 451 列：pitch=999（超出 ±720）"
+      ],
+      "bytes": 38569,
+      "sha256": "f33fb99828e358b060edef2ef6b359d2058e80043ddc8d5c1ce3126530dad474"
+    },
+    {
+      "file": "SYN_FAULTS_session_no_imu.json",
+      "source_kind": "synthetic",
+      "purpose": "validation_fixture",
+      "contains_human_measurement": false,
+      "run": "SYN-FAULTS",
+      "expected_format": "session_json_v1",
+      "made_by": "上游 exportSessionFiles（未加入 IMU）",
+      "injected": [
+        "IMU 陣列為空（通道缺失）"
+      ],
+      "bytes": 563575,
+      "sha256": "1da3b0902d19d605c9e9d44d85c5adfac88cc91eb607f710160a9fc32017203b"
+    }
+  ]
+}

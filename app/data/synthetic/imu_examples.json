@@ -1,6 +1,6 @@
 {
- "schema_version": "liftsync-datalab-export-v0.1",
- "app": "LiftSync Data Lab",
+ "schema_version": "liftsync-research-lab-export-v0.1",
+ "app": "LiftSync Research Lab",
  "app_version": "0.1.0",
  "source_kind": "synthetic",
  "export_permission": "synthetic",

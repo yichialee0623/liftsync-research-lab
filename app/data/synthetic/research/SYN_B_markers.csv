@@ -1,0 +1,14 @@
+time_s,label,kind
+0.03,開始：靜止不動10秒,protocol_cue_not_observed_action
+10.03,第1次：划船動作7秒,protocol_cue_not_observed_action
+17.03,第1次：休息3秒,protocol_cue_not_observed_action
+20.03,第2次：划船動作7秒,protocol_cue_not_observed_action
+27.03,第2次：休息3秒,protocol_cue_not_observed_action
+30.03,第3次：划船動作7秒,protocol_cue_not_observed_action
+37.03,第3次：休息3秒,protocol_cue_not_observed_action
+40.03,第4次：划船動作7秒,protocol_cue_not_observed_action
+47.03,第4次：休息3秒,protocol_cue_not_observed_action
+50.03,第5次：划船動作7秒,protocol_cue_not_observed_action
+57.03,第5次：休息3秒,protocol_cue_not_observed_action
+60.03,五次循環完成：靜止不動10秒,protocol_cue_not_observed_action
+70.03,全部完成,protocol_cue_not_observed_action
