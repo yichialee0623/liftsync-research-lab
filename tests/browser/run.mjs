@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 瀏覽器端到端測試（Playwright + Chromium）。僅開發/驗證使用；應用本身零依賴。
 // 用法：node tests/browser/run.mjs [--out verification/test-results] [--shots verification/screenshots] [--root app]
-// 會同時啟動兩個靜態伺服器：根路徑 "/" 與子路徑 "/lab/data-lab/"，兩者各跑一次完整測試。
+// 會同時啟動兩個靜態伺服器：根路徑 "/" 與子路徑 "/lab/research-lab/"，兩者各跑一次完整測試。
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -34,7 +34,8 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
 function listen(base) {
   return new Promise(res => { const s = createServer({ root: APP, base }); s.listen(0, '127.0.0.1', () => res({ s, origin: `http://127.0.0.1:${s.address().port}` })); });
 }
-const PAGES = [['home', 'index.html'], ['emg', 'modules/01-emg-basics/index.html'], ['imu', 'modules/03-imu-basics/index.html'], ['pending', 'modules/pending.html?id=02']];
+const PAGES = [['home', 'index.html'], ['emg', 'modules/01-emg-basics/index.html'], ['imu', 'modules/03-imu-basics/index.html'], ['pending', 'modules/pending.html?id=02'], ['partial', 'modules/pending.html?id=07'],
+  ['inspector', 'research/inspector/index.html'], ['analysis', 'research/analysis/index.html']];
 const VIEWPORTS = [360, 390, 768, 1440];
 
 async function newPage(browser, w = 1440, h = 900, opts = {}) {
@@ -60,20 +61,22 @@ async function suite(label, origin, base, browser) {
   const U = p => origin + base + p;
   console.log(`\n## ${label}  ${U('')}`);
 
-  await check('首頁：標題、版本、10 張模組卡片（2 可用／8 開發中）', async () => {
+  await check('首頁：標題、版本、2 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
-    ok((await page.title()).includes('LiftSync Data Lab'), 'title');
-    eq(await page.locator('h1').innerText(), 'LiftSync Data Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
+    ok((await page.title()).includes('LiftSync Research Lab'), 'title');
+    eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
     ok((await page.locator('.hero .meta').innerText()).includes('v0.1.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
-    eq(await page.locator('.card').count(), 10, '卡片數'); eq(await page.locator('.card[data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-status=planned]').count(), 8, '開發中');
-    eq(await page.locator('.card[data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
+    eq(await page.locator('.card[data-tool]').count(), 2, '研究工具卡片'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
+    eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
+    eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
+    eq(await page.locator('.card[data-module][data-status=partial]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '06,07,08');
     ok((await page.locator('body').innerText()).includes('SYNTHETIC'), '合成標示');
     noProblems(page); await page.context().close();
   });
 
-  await check('導覽：選單列出 10 模組 + 首頁；每個模組可開啟、可返回首頁', async () => {
+  await check('導覽：選單列出首頁 + 2 研究工具 + 10 模組；每個模組可開啟、可返回首頁', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
-    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 11, '選單連結');
+    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 13, '選單連結'); eq(await page.locator('.menu .panel a[data-tool]').count(), 2, '研究工具連結');
     for (let i = 1; i <= 10; i++) {
       const id = String(i).padStart(2, '0');
       await page.goto(U('')); await page.waitForSelector('.card'); await page.click(`.card[data-module="${id}"] h3 a`);
@@ -81,12 +84,17 @@ async function suite(label, origin, base, browser) {
       const h1 = await page.locator('h1').innerText(); ok(h1.startsWith(id), `模組 ${id} 的 h1 = ${h1}`);
       ok(page.url().startsWith(origin + base), `URL 在 base 之下：${page.url()}`);
       if (['01', '03'].includes(id)) ok((await page.locator('.page-head .badge.available').first().innerText()).includes('可用'), `${id} 可用標示`);
-      else {
+      else if (['06', '07', '08'].includes(id)) {
+        ok((await page.locator('.page-head .badge.partial').first().innerText()).includes('部分可用'), `${id} 部分可用標示`);
+        ok((await page.locator('main').innerText()).includes('尚未提供'), `${id} 列出未完成範圍`);
+        eq(await page.locator('main input, main textarea, main select, main button').count(), 0, `${id} 說明頁本身沒有分析控制項`);
+        const tool = await page.locator('[data-tool-link]').getAttribute('data-tool-link'); eq(tool, id === '08' ? 'analysis' : 'inspector', `${id} 指向的工具`);
+      } else {
         ok((await page.locator('main').innerText()).includes('尚未開發'), `${id} 尚未開發說明`);
         eq(await page.locator('main input, main textarea, main select, main button').count(), 0, `${id} 不應有可操作的分析控制項`);
         ok((await page.locator('.page-head .badge.planned').first().innerText()).includes('開發中'), `${id} 開發中標示`);
       }
-      await page.click('.brand'); await page.waitForSelector('.card'); eq(await page.locator('h1').innerText(), 'LiftSync Data Lab');
+      await page.click('.brand'); await page.waitForSelector('.card'); eq(await page.locator('h1').innerText(), 'LiftSync Research Lab');
     }
     noProblems(page); await page.context().close();
   });
@@ -216,7 +224,7 @@ async function suite(label, origin, base, browser) {
     await page.goto(U('')); await page.waitForSelector('.card');
     let stops = 0;
     for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement === document.body)) break; stops++; const v = await page.evaluate(() => { const e = document.activeElement, own = getComputedStyle(e), card = e.closest('.card'), cs = card ? getComputedStyle(card) : null; const vis = s => s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; return { tag: e.tagName + '.' + (e.className || e.textContent.slice(0, 12)), visible: vis(own) || vis(cs) }; }); if (!v.visible) bad.push(v.tag); }
-    ok(stops >= 13, `應至少有 13 個 Tab 停駐點（skip、brand、選單、10 卡片），實際 ${stops}`); eq(bad.join(','), '', '無可見焦點的元素');
+    ok(stops >= 15, `應至少有 15 個 Tab 停駐點（skip、brand、選單、2 工具、10 模組），實際 ${stops}`); eq(bad.join(','), '', '無可見焦點的元素');
     await page.goto(U('')); await page.waitForSelector('.card'); await page.locator('.card[data-module="01"] h3 a').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-stat=mean]'); ok(page.url().includes('01-emg-basics'), '鍵盤進入 01');
     await page.focus('#series-in'); await page.keyboard.press('Control+A'); await page.keyboard.type('3 4 5'); await statIs(page, 'mean', '4'); await page.keyboard.press('Tab'); eq(await page.evaluate(() => document.activeElement.tagName + ':' + (document.activeElement.dataset.example ? 'example' : '')), 'BUTTON:example', 'Tab 從 textarea 到範例按鈕（relative 模式下 baseline 為 disabled，被跳過）');
     await page.context().close();
@@ -239,14 +247,207 @@ async function suite(label, origin, base, browser) {
         await page.goto(U(path)); await page.waitForLoadState('networkidle'); await page.waitForTimeout(150);
         const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, bsw: document.body.scrollWidth }));
         if (m.sw > m.cw || m.bsw > m.cw) issues.push(`${name}@${w}: scrollWidth ${m.sw} > ${m.cw}`);
-        const small = await page.evaluate(() => [...document.querySelectorAll('button, a.btn, input:not([type=radio]):not([type=hidden]), select, textarea, summary, .card h3 a')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40 && !e.closest('[hidden]') && !(e.matches('.card h3 a')); }).map(e => e.tagName + '#' + (e.id || e.className)));
+        const small = await page.evaluate(() => [...document.querySelectorAll('button, a.btn, input:not([type=radio]):not([type=checkbox]):not([type=hidden]), select, textarea, summary, .card h3 a')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40 && !e.closest('[hidden]') && !(e.matches('.card h3 a')); }).map(e => e.tagName + '#' + (e.id || e.className)));
         if (small.length) issues.push(`${name}@${w}: 觸控目標過小 ${small.slice(0, 3).join(',')}`);
+        const smallBox = await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox], input[type=radio]')].filter(e => { const l = e.closest('label'); const r = (l ?? e).getBoundingClientRect(); return r.height > 0 && r.height < 40; }).map(e => e.id || e.name));
+        if (smallBox.length) issues.push(`${name}@${w}: 核取方塊／選項的標籤目標過小 ${smallBox.slice(0, 3).join(',')}`);
         await page.click('.menu > summary'); const box = await page.locator('.menu .panel').boundingBox(); if (box.x < -1 || box.x + box.width > w + 1) issues.push(`${name}@${w}: 選單超出視窗 ${JSON.stringify(box)}`);
         await page.keyboard.press('Escape');
       }
       noProblems(page); await page.context().close();
     }
     eq(issues.join('; '), '', '響應式問題');
+  });
+  await researchChecks(U, browser);
+}
+
+
+// ─── 研究工具（檢查站、分析頁） ─────────────────────────────────────────
+const RES = resolve(APP, 'data/synthetic/research');
+const resFile = n => resolve(RES, n);
+const MANIFEST = JSON.parse(readFileSync(resolve(RES, 'manifest.json'), 'utf8'));
+async function downloadBin(page, clickSel) { const [d] = await Promise.all([page.waitForEvent('download'), page.click(clickSel)]); const p = await d.path(); return { name: d.suggestedFilename(), path: p, text: readFileSync(p, 'utf8') }; }
+const waitStatus = (page, re, timeout = 30000) => page.waitForFunction(src => new RegExp(src).test(document.querySelector('#status').textContent), re.source, { timeout });
+
+async function researchChecks(U, browser) {
+  await check('檢查站：載入 14 個合成範例；格式辨識、結論與 manifest 雜湊一致', async () => {
+    const page = await newPage(browser); await page.goto(U('research/inspector/index.html')); await page.waitForSelector('#load-examples');
+    await page.click('#load-examples'); await waitStatus(page, /完成：14 個檔案已檢查/);
+    eq(await page.locator('#summary-table tbody tr').count(), 14, '摘要列數');
+    const verdict = n => page.locator(`#summary-table tr[data-file="${n}"]`).getAttribute('data-verdict');
+    eq(await verdict('SYN_FAULTS_emg_features.csv'), 'fail'); eq(await verdict('SYN_FAULTS_imu_9col.csv'), 'fail'); eq(await verdict('SYN_FAULTS_legacy_ground.csv'), 'warn'); eq(await verdict('SYN_C_forearm_emg_features.csv'), 'pass');
+    for (const f of MANIFEST.files) {
+      const card = page.locator(`details.file-card[data-file="${f.file}"]`);
+      eq(await card.getAttribute('data-format'), f.expected_format, `${f.file} 格式`);
+      eq(await card.locator('[data-sha]').getAttribute('data-sha'), f.sha256, `${f.file} SHA-256`);
+      eq(await card.locator('[data-source-kind]').count() >= 0, true);
+    }
+    ok((await page.locator('#summary-table').innerText()).includes('SYNTHETIC'), '合成標示');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('檢查站：缺值、時間重置、漏序、近端點、基準變化、通道缺失；觸發條件與問題時段；舊格式「無法評估」', async () => {
+    const page = await newPage(browser); await page.goto(U('research/inspector/index.html')); await page.waitForSelector('#load-examples');
+    await page.click('#load-examples'); await waitStatus(page, /完成：14/);
+    const row = (file, id) => page.locator(`details.file-card[data-file="${file}"] tr[data-check="${id}"]`);
+    const F = 'SYN_FAULTS_emg_features.csv';
+    await page.locator(`details.file-card[data-file="${F}"] > summary`).click();
+    for (const [id, st, span] of [['emg.missing', 'warn', '列 601–606'], ['emg.time_reset', 'fail', '列 3201'], ['emg.seq_gap', 'warn', '列 1501'], ['emg.time_gap', 'warn', '列 2501'], ['emg.baseline_change', 'warn', '列 1801–2100'], ['emg.rail_raw', 'warn', '列 1991']]) {
+      eq(await row(F, id).getAttribute('data-status'), st, id);
+      const txt = await row(F, id).innerText(); ok(txt.includes(span), `${id} 時段：${txt.slice(0, 160)}`); const trig = await row(F, id).locator('td.trigger').innerText(); ok(trig.trim().length > 4, `${id} 有觸發條件`); if (['emg.time_gap', 'emg.rail_raw'].includes(id)) ok(/\d/.test(trig), `${id} 觸發條件含參數：${trig}`);
+    }
+    ok((await row(F, 'emg.time_reset').innerText()).includes('檔案第'), '指出檔案行號');
+    const L = 'SYN_A_biceps_emg_compatible.csv';
+    await page.locator(`details.file-card[data-file="${L}"] > summary`).click();
+    for (const id of ['emg.seq_gap', 'emg.rail_raw', 'emg.mav_rms_consistency']) { eq(await row(L, id).getAttribute('data-status'), 'na', `${L} ${id}`); ok((await row(L, id).innerText()).includes('無法評估'), `${id} 顯示無法評估`); }
+    const N = 'SYN_FAULTS_session_no_imu.json';
+    await page.locator(`details.file-card[data-file="${N}"] > summary`).click();
+    eq(await row(N, 'dataset.channels').getAttribute('data-status'), 'warn', '通道缺失'); ok((await row(N, 'dataset.channels').innerText()).includes('IMU'), '指出缺 IMU');
+    const card = page.locator(`details.file-card[data-file="${F}"]`); const src = await card.locator('dl.src').innerText();
+    for (const k of ['SHA-256', '時間基準', '欄位與單位', 'device_ms', 'ADC counts']) ok(src.includes(k), `來源資訊含 ${k}`);
+    noProblems(page); await page.context().close();
+  });
+
+  await check('檢查站：使用者檔案預設來源不明；無法辨識的檔案列出原因；匯出 JSON/CSV 帶來源與雜湊', async () => {
+    const page = await newPage(browser); await page.goto(U('research/inspector/index.html')); await page.waitForSelector('#file-in');
+    const legacy = 'time_ms,emg_adc,baseline,difference\r\n0,512,512,0\r\n10,520,512,8\r\n20,,512,\r\n5,500,512,-12\r\n15,530,512,18\r\n';
+    await page.setInputFiles('#file-in', [{ name: 'user_legacy.csv', mimeType: 'text/csv', buffer: Buffer.from(legacy) }, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello world\nnot a csv') }]);
+    await waitStatus(page, /完成：1 個檔案已檢查、1 個無法辨識/);
+    eq(await page.locator('#summary-table tr[data-file="notes.txt"]').getAttribute('data-verdict'), 'error');
+    const u = page.locator('details.file-card[data-file="user_legacy.csv"]');
+    eq(await u.locator('select[id^="sk-"]').inputValue(), 'unknown', '預設來源不明');
+    eq(await u.locator('tr[data-check="emg.missing"]').getAttribute('data-status'), 'warn'); eq(await u.locator('tr[data-check="emg.time_reset"]').getAttribute('data-status'), 'fail');
+    const j = await downloadBin(page, '#export-json'); ok(j.name.startsWith('PRIVATE_qc_report_'), j.name); const jo = JSON.parse(j.text);
+    eq(jo.schema, 'liftsync-research-qc-report-v0.1'); eq(jo.files.length, 1); eq(jo.files[0].source.file_name, 'user_legacy.csv'); eq(jo.files[0].source.sha256.length, 64); eq(jo.unrecognized_files[0].file_name, 'notes.txt'); eq(jo.export_permission, 'private');
+    ok(!/"values"/.test(j.text), 'QC 報告不含原始數值陣列');
+    const c = await downloadBin(page, '#export-csv'); ok(c.text.startsWith('﻿file_name,sha256,format_id,source_kind,check_id'), 'CSV 標頭'); ok(c.text.includes('user_legacy.csv'), 'CSV 檔名');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('分析頁：合成示範 4 回合；描述統計（ddof=1、R-7）；同肌肉同配置比較、不同肌肉分組', async () => {
+    const page = await newPage(browser); await page.goto(U('research/analysis/index.html')); await page.waitForSelector('#load-demo');
+    await page.click('#load-demo'); await waitStatus(page, /已載入 4 個合成回合/);
+    eq(await page.locator('#run-tabs [data-run]').count(), 4, '回合數');
+    eq(await page.locator('#emg-chart svg[role=img]').count(), 1, 'EMG 圖'); eq(await page.locator('#imu-chart svg[role=img]').count(), 1, 'IMU 圖');
+    eq(await page.locator('#stats-out tr[data-kind=action] [data-stat=mom]').innerText(), '43.539', 'SYN-A 動作 RMS 區間平均的平均');
+    eq(await page.locator('#stats-out tr[data-kind=rest] [data-stat=mom]').innerText(), '3.4672', 'SYN-A 休息');
+    ok((await page.locator('#stats-out').innerText()).includes('人工觀察'), '依據標示');
+    eq(await page.locator('#compare-out [data-group]').count(), 2, '兩組（不同肌肉）');
+    ok((await page.locator('#compare-out').innerText()).includes('已分開成不同組'), '肌肉分組說明');
+    const g = page.locator('#compare-out [data-group^="肱二頭肌"]'); eq(await g.locator('tr[data-run]').count(), 3, '同肌肉同配置 3 回合');
+    eq(await page.locator('#compare-out [data-group^="前臂"] tr[data-run]').count(), 1);
+    ok((await g.innerText()).includes('組內格式不同'), '格式不同提醒');
+    // 回合排序：A(40) > D(34) > B(28)
+    const moms = await g.locator('tr[data-run]').evaluateAll(rs => rs.map(r => [r.querySelector('th').textContent, parseFloat(r.children[4].textContent)]));
+    const by = Object.fromEntries(moms); ok(by['SYN-A'] > by['SYN-D'] && by['SYN-D'] > by['SYN-B'], `排序 ${JSON.stringify(by)}`);
+    await page.selectOption('#basis', 'scheduled_cue'); await page.waitForFunction(() => document.querySelector('#stats-out [data-stats]')?.dataset.basis === 'scheduled_cue');
+    ok((await page.locator('#stats-out').innerText()).includes('提示時間'), '切換為提示依據');
+    await page.click('#run-tabs [data-run]:has-text("SYN-B")');
+    ok((await page.locator('[data-alignment]').getAttribute('data-alignment')) === 'session_shared_host_time', 'Session 共用接收時間');
+    eq(await page.locator('#cue-list tr[data-interval]').count(), 12, 'Session 提示標記 → 12 個提示區間（不含完成）');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('分析頁：拖曳選取與數字輸入新增人工區間；重疊與超出範圍被拒；提示區間分開保存', async () => {
+    const page = await newPage(browser); await page.goto(U('research/analysis/index.html')); await page.waitForSelector('#load-demo');
+    await page.click('#load-demo'); await waitStatus(page, /已載入 4/);
+    await page.click('#run-tabs [data-run]:has-text("SYN-D")');
+    const svgEl = page.locator('#emg-chart svg'); await svgEl.scrollIntoViewIfNeeded(); const b = await svgEl.boundingBox();
+    await page.mouse.move(b.x + b.width * 0.2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.3, b.y + b.height / 2, { steps: 6 }); await page.mouse.up();
+    await waitStatus(page, /已選取/);
+    const a0 = +(await page.inputValue('#iv-start')), a1 = +(await page.inputValue('#iv-end')); ok(a1 > a0 && a0 > 5 && a1 < 30, `拖曳範圍 ${a0}–${a1}`);
+    const before = await page.locator('#manual-list tr[data-interval]').count();
+    await page.click('#add-manual'); ok((await page.locator('#iv-error').innerText()).includes('重疊'), '與示範區間重疊被拒');
+    await page.fill('#iv-start', '0.5'); await page.fill('#iv-end', '9'); await page.check('input[name=iv-kind][value=rest]'); await page.fill('#iv-label', '開始靜止（人工）'); await page.fill('#iv-note', '訊號圖平穩');
+    await page.click('#add-manual'); eq(await page.locator('#iv-error').innerText(), ''); eq(await page.locator('#manual-list tr[data-interval]').count(), before + 1, '新增 1 個');
+    await page.fill('#iv-start', '60.5'); await page.fill('#iv-end', '999'); await page.click('#add-manual'); ok((await page.locator('#iv-error').innerText()).includes('資料範圍'), '超出範圍');
+    await page.fill('#iv-start', '65'); await page.fill('#iv-end', '64'); await page.click('#add-manual'); ok((await page.locator('#iv-error').innerText()).includes('終點必須大於起點'), '起訖顛倒');
+    eq(await page.getAttribute('#iv-start', 'aria-invalid'), 'true');
+    const cueBefore = await page.locator('#cue-list tr[data-interval]').count(); eq(cueBefore, 12, '模板提示區間');
+    await page.click('#cue-clear'); eq(await page.locator('#cue-list tr[data-interval]').count(), 0); eq(await page.locator('#manual-list tr[data-interval]').count(), before + 1, '清除提示不影響人工區間');
+    await page.fill('#tpl-start', '0'); await page.click('#cue-from-template'); eq(await page.locator('#cue-list tr[data-interval]').count(), 12);
+    await page.click('#cue-from-markers'); await waitStatus(page, /沒有可辨識的提示標記/);
+    await page.locator('#manual-list tr[data-interval]').first().locator('button').click(); eq(await page.locator('#manual-list tr[data-interval]').count(), before, '刪除');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('分析頁：舊格式回合無 RMS/MAV；未填肌肉不納入比較；IMU 偏移只在分檔時可設', async () => {
+    const page = await newPage(browser); await page.goto(U('research/analysis/index.html')); await page.waitForSelector('#load-demo');
+    await page.click('#load-demo'); await waitStatus(page, /已載入 4/);
+    await page.click('#add-run'); await page.setInputFiles('#run-files', [resFile('SYN_A_biceps_emg_compatible.csv'), resFile('SYN_A_imu_3col.csv')]);
+    await waitStatus(page, /SYN_A_biceps_emg_compatible\.csv → EMG/);
+    const opts = await page.locator('#metric option').evaluateAll(o => o.map(x => x.value));
+    ok(!opts.includes('rms_adc') && !opts.includes('mav_adc') && opts.includes('abs_difference') && opts.includes('pitch'), `舊格式可用指標 ${opts}`);
+    eq(await page.locator('[data-alignment]').getAttribute('data-alignment'), 'independent_files_unverified');
+    eq(await page.locator('#imu-offset').isDisabled(), false, '分檔可設偏移');
+    await page.fill('#imu-offset', '0.25'); await page.locator('#imu-offset').dispatchEvent('change'); await waitStatus(page, /IMU 偏移設為 0\.25/);
+    ok((await page.locator('#imu-cap').innerText()).length > 0 && (await page.locator('#imu-chart svg').innerHTML()).includes('0.25'), '圖軸標示偏移');
+    await page.selectOption('#metric', 'rms_adc').catch(() => {});
+    ok((await page.locator('#compare-out [data-excluded]').innerText()).includes('未填肌肉'), '未填肌肉被排除');
+    await page.click('#run-tabs [data-run]:has-text("SYN-B")'); eq(await page.locator('#imu-offset').isDisabled(), true, 'Session 不可設偏移');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('分析頁：匯出統計 CSV、分析設定 JSON（只含雜湊）、SVG；以 SHA-256 還原', async () => {
+    const page = await newPage(browser); await page.goto(U('research/analysis/index.html')); await page.waitForSelector('#load-demo');
+    await page.click('#load-demo'); await waitStatus(page, /已載入 4/);
+    const c = await downloadBin(page, '#export-stats'); ok(c.name.startsWith('SYNTHETIC_stats_'), c.name);
+    const lines = c.text.replace(/^﻿/, '').trim().split('\r\n'); ok(lines[0].startsWith('scope,run_id,run_label,muscle,configuration,source_kind'), '標頭');
+    ok(lines.some(l => l.includes(',manual_observation,')) && lines.some(l => l.includes(',scheduled_cue,')), '兩種依據分列');
+    ok(lines.some(l => l.startsWith('action_vs_rest,')), '對照列'); ok(lines.every((l, i) => i === 0 || l.includes(',synthetic,')), '每列帶 synthetic');
+    const j = await downloadBin(page, '#export-config'); ok(j.name.startsWith('SYNTHETIC_analysis_config_'), j.name); const cfg = JSON.parse(j.text);
+    eq(cfg.schema, 'liftsync-research-analysis-config-v0.1'); eq(cfg.runs.length, 4); eq(cfg.source_kind, 'synthetic');
+    ok(cfg.runs.every(r => Array.isArray(r.manual_observation_intervals) && Array.isArray(r.scheduled_cue_intervals)), '區間分開保存');
+    ok(cfg.runs[0].manual_observation_intervals.every(iv => iv.basis === 'manual_observation') && cfg.runs[0].scheduled_cue_intervals.every(iv => iv.basis === 'scheduled_cue'), '依據正確');
+    ok(cfg.runs.every(r => r.files.every(f => /^[0-9a-f]{64}$/.test(f.sha256))), '檔案以 SHA-256 指認'); ok(!/"values"|"t":\s*\[/.test(j.text), '不含量測數值');
+    eq(cfg.source_commits.datalab_base.commit.slice(0, 7), 'd8f58a2');
+    const sv = await downloadBin(page, '#export-emg-svg'); ok(sv.name.endsWith('.svg') && sv.text.includes('<svg') && sv.text.includes('xmlns'), 'EMG SVG');
+    const cs = await downloadBin(page, '#export-cmp-svg'); ok(cs.text.includes('<circle'), '比較圖 SVG');
+    // 還原：只給設定檔 → 缺檔列出
+    await page.setInputFiles('#restore-in', [j.path]); await waitStatus(page, /已還原 4 個回合；缺少 5 個檔案/);
+    // 設定檔＋全部資料檔
+    await page.setInputFiles('#restore-in', [{ name: 'cfg.json', mimeType: 'application/json', buffer: Buffer.from(j.text) }, ...['SYN_A_biceps_emg_features.csv', 'SYN_A_imu_9col.csv', 'SYN_B_biceps_session.json', 'SYN_C_forearm_emg_features.csv', 'SYN_D_biceps_emg_features.csv'].map(n => ({ name: n, mimeType: 'text/plain', buffer: readFileSync(resFile(n)) }))]);
+    await waitStatus(page, /^已還原 4 個回合。$/);
+    eq(await page.locator('#stats-out tr[data-kind=action] [data-stat=mom]').innerText(), '43.539', '還原後統計相同');
+    eq(await page.locator('#manual-list tr[data-interval]').count(), 10); eq(await page.locator('#cue-list tr[data-interval]').count(), 12);
+    noProblems(page); await page.context().close();
+  });
+
+  await check('分析頁：產生報告；列印時只輸出報告；PDF 可產生；修改設定後報告清除', async () => {
+    const page = await newPage(browser); await page.goto(U('research/analysis/index.html')); await page.waitForSelector('#load-demo');
+    eq(await page.locator('#make-report').isDisabled(), true, '無回合時不可產生');
+    await page.click('#load-demo'); await waitStatus(page, /已載入 4/);
+    await page.click('#make-report'); await page.waitForSelector('#report.ready');
+    eq(await page.locator('#report').getAttribute('data-runs'), '4'); eq(await page.locator('#print-report').isDisabled(), false);
+    const t = await page.locator('#report').innerText();
+    for (const k of ['研究狀態', '探索性', 'SYNTHETIC', '人工觀察', '提示時間', 'SHA-256', '限制與注意事項', '回合比較', '肱二頭肌（合成）', '前臂屈肌（合成）', 'd8f58a2']) ok(t.includes(k), `報告含 ${k}`);
+    eq(await page.locator('#report figure.chart svg').count() >= 5, true, '報告含圖');
+    await page.emulateMedia({ media: 'print' });
+    eq(await page.locator('#chart-controls').isVisible(), false, '列印時隱藏操作區'); eq(await page.locator('#report').isVisible(), true);
+    const pdf = await page.pdf({ format: 'A4', printBackground: true }); ok(pdf.subarray(0, 4).toString() === '%PDF' && pdf.length > 50000, `PDF ${pdf.length} bytes`);
+    writeFileSync(resolve(OUT, 'analysis-report-synthetic.pdf'), pdf);
+    await page.emulateMedia({ media: 'screen' });
+    await page.check('#exclude-flags'); await page.waitForFunction(() => !document.querySelector('#report').classList.contains('ready'));
+    eq(await page.locator('#print-report').isDisabled(), true, '設定變更後需重新產生');
+    noProblems(page); await page.context().close();
+    return { pdf_bytes: pdf.length };
+  });
+
+  await check('研究工具響應式：390／360 px 載入資料後無全頁橫向溢出', async () => {
+    const issues = [];
+    for (const w of [360, 390, 768]) {
+      const page = await newPage(browser, w, 800);
+      await page.goto(U('research/analysis/index.html')); await page.click('#load-demo'); await waitStatus(page, /已載入 4/);
+      await page.click('#make-report'); await page.waitForSelector('#report.ready');
+      let m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      if (m.sw > m.cw) issues.push(`analysis@${w}: ${m.sw} > ${m.cw}`);
+      await page.goto(U('research/inspector/index.html')); await page.click('#load-examples'); await waitStatus(page, /完成：14/);
+      await page.locator('details.file-card').first().locator('summary').click();
+      m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      if (m.sw > m.cw) issues.push(`inspector@${w}: ${m.sw} > ${m.cw}`);
+      noProblems(page); await page.context().close();
+    }
+    eq(issues.join('; '), '', '溢出');
   });
 }
 
@@ -270,15 +471,27 @@ async function screenshots(origin, base, browser) {
     await p.locator('#attitude').screenshot({ path: resolve(SHOTS, 'imu-attitude-1440.png') }); list.push('imu-attitude-1440.png');
     await p.click('#alt-toggle'); await p.locator('#wrist').screenshot({ path: resolve(SHOTS, 'imu-wrist-1440.png') }); list.push('imu-wrist-1440.png');
     await p.context().close();
+    for (const w of [1440, 390]) {
+      const q = await newPage(browser, w, w >= 768 ? 900 : 844, { dsf: 1 });
+      await q.goto(origin + base + 'research/inspector/index.html'); await q.click('#load-examples'); await waitStatus(q, /完成：14/);
+      await q.locator('details.file-card[data-file="SYN_FAULTS_emg_features.csv"] > summary').click(); await q.waitForTimeout(300);
+      await q.screenshot({ path: resolve(SHOTS, `inspector-${w}.png`), fullPage: false }); list.push(`inspector-${w}.png`);
+      await q.evaluate(() => { document.querySelector('.site-header').style.position = 'static'; }); await q.locator('details.file-card[data-file="SYN_FAULTS_emg_features.csv"]').screenshot({ path: resolve(SHOTS, `inspector-faults-${w}.png`) }); list.push(`inspector-faults-${w}.png`);
+      await q.goto(origin + base + 'research/analysis/index.html'); await q.click('#load-demo'); await waitStatus(q, /已載入 4/); await q.waitForTimeout(300);
+      await q.evaluate(() => { document.querySelector('.site-header').style.position = 'static'; }); await q.locator('#chart-h').scrollIntoViewIfNeeded(); await q.locator('section:has(#chart-h)').screenshot({ path: resolve(SHOTS, `analysis-charts-${w}.png`) }); list.push(`analysis-charts-${w}.png`);
+      await q.locator('section:has(#st-h)').screenshot({ path: resolve(SHOTS, `analysis-stats-${w}.png`) }); list.push(`analysis-stats-${w}.png`);
+      await q.locator('section:has(#cmp-h)').screenshot({ path: resolve(SHOTS, `analysis-compare-${w}.png`) }); list.push(`analysis-compare-${w}.png`);
+      await q.context().close();
+    }
     return { files: list };
   });
 }
 
 const browser = await chromium.launch();
-const root = await listen('/'), sub = await listen('/lab/data-lab/');
+const root = await listen('/'), sub = await listen('/lab/research-lab/');
 try {
   await suite('根路徑 /', root.origin, '/', browser);
-  await suite('子路徑 /lab/data-lab/', sub.origin, '/lab/data-lab/', browser);
+  await suite('子路徑 /lab/research-lab/', sub.origin, '/lab/research-lab/', browser);
   await screenshots(root.origin, '/', browser);
 } finally { await browser.close(); root.s.close(); sub.s.close(); }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 零依賴靜態伺服器（僅供本機開發/測試）。
 //   node scripts/serve.mjs --root app --port 8080
-//   node scripts/serve.mjs --root app --port 8081 --base /data-lab/     # 掛在子路徑；子路徑外一律 404
+//   node scripts/serve.mjs --root app --port 8081 --base /research-lab/ # 掛在子路徑；子路徑外一律 404
 // 只回應 GET/HEAD；拒絕路徑穿越；只綁定 127.0.0.1（--host 0.0.0.0 才對外）。
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -39,5 +39,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
   const root = arg('root', 'app'), port = Number(arg('port', '8080')), base = arg('base', '/'), host = arg('host', '127.0.0.1');
   const server = createServer({ root, base });
-  server.listen(port, host, () => console.log(`LiftSync Data Lab → http://${host}:${port}${base.startsWith('/') ? base : '/' + base}  (root=${resolve(root)})`));
+  server.listen(port, host, () => console.log(`LiftSync Research Lab → http://${host}:${port}${base.startsWith('/') ? base : '/' + base}  (root=${resolve(root)})`));
 }

@@ -2,7 +2,8 @@
 // 產生可攜交付包並重新解壓驗證。只打包「已提交（git archive HEAD）」的檔案：
 //   → 不含 reference/（上游 clone）、data-private/、deliverables/、憑證、node_modules。
 // 輸出（deliverables/）：<name>.zip、<name>.zip.sha256、<name>.gitbundle、<name>.gitbundle.sha256、
-//   SOURCE_SHA256SUMS.txt（ZIP 內容逐檔雜湊）、RELEASE_VERIFY.json（解壓驗證紀錄）
+//   <name>.SOURCE_SHA256SUMS.txt（ZIP 內容逐檔雜湊）、<name>.RELEASE_VERIFY.json（解壓驗證紀錄）
+//   檔名皆帶產品名與版本，不覆蓋先前 Data Lab v0.1.0 的交付檔。
 //   node scripts/build-release.mjs
 import { execFileSync, spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -11,13 +12,14 @@ import { resolve, join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { SECRET_RE, FORBIDDEN_FILE_RE } from './secret-scan.mjs';
+import { SOURCE_COMMITS } from '../app/domain/provenance.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, ...opts });
 const sha = f => createHash('sha256').update(readFileSync(f)).digest('hex');
 const walk = (d, out = []) => { for (const n of readdirSync(d).sort()) { const p = join(d, n), st = lstatSync(p); if (st.isSymbolicLink()) throw new Error('符號連結：' + p); st.isDirectory() ? walk(p, out) : out.push(p); } return out; };
 
-const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), NAME = `LiftSync-Data-Lab-v${pkg.version}`;
+const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), NAME = `LiftSync-Research-Lab-v${pkg.version}`;
 const OUT = join(ROOT, 'deliverables'); mkdirSync(OUT, { recursive: true });
 if (sh('git', ['status', '--porcelain']).trim() !== '') { console.error('工作樹不乾淨：請先提交，再建立交付包。'); process.exit(1); }
 const commit = sh('git', ['rev-parse', 'HEAD']).trim(), tree = sh('git', ['rev-parse', 'HEAD^{tree}']).trim();
@@ -38,16 +40,16 @@ const secretHits = files.filter(f => /\.(mjs|js|json|html|css|md|txt|csv|yml|yam
 step('P01 白名單：頂層只含允許項目', badTop.length === 0, badTop.join(',') || `${files.length} 檔`);
 step('P01 無原始資料／影片／憑證／參考 clone／node_modules', forbidden.length === 0, forbidden.join(',') || 'none');
 step('P01 無憑證樣式字串', secretHits.length === 0, secretHits.join(',') || 'none');
-if (badTop.length || forbidden.length || secretHits.length) { writeFileSync(join(OUT, 'RELEASE_VERIFY.json'), JSON.stringify({ commit, ok: false, log }, null, 1)); process.exit(1); }
+if (badTop.length || forbidden.length || secretHits.length) { writeFileSync(join(OUT, NAME + '.RELEASE_VERIFY.json'), JSON.stringify({ commit, ok: false, log }, null, 1)); process.exit(1); }
 
 // 3. 雜湊清單與 MANIFEST（置於 ZIP 內）
 const sums = files.map(f => `${sha(join(pkgDir, f))}  ${f}`).join('\n') + '\n';
 writeFileSync(join(pkgDir, 'SHA256SUMS.txt'), sums);
-const manifest = { name: NAME, version: pkg.version, source_commit: commit, source_tree: tree, built_for: 'LiftSync Data Lab V0.1（Phase 2）', upstream_reference: { repo: 'janet20030402-hue/Muscle-Mentor', pinned_commit: 'd8d25190e1e2e69d2a576d924f7cc4c30dedfe2b', included: false },
-  contents_policy: '僅含已提交的原始碼、文件、測試、驗證紀錄與截圖；不含上游 clone／baseline、原始人體量測資料、影片、憑證。',
+const manifest = { name: NAME, version: pkg.version, source_commit: commit, source_tree: tree, built_for: 'LiftSync Research Lab V0.1（實驗資料檢查站、實驗分析頁）', source_commits: SOURCE_COMMITS, upstream_reference: { repo: SOURCE_COMMITS.upstream_pinned.repo, pinned_commit: SOURCE_COMMITS.upstream_pinned.commit, inspected_commit: SOURCE_COMMITS.upstream_inspected.commit, included: false },
+  contents_policy: '僅含已提交的原始碼、文件、測試、驗證紀錄、截圖與合成（SYNTHETIC）範例；不含上游 clone／baseline、原始人體量測資料、影片、憑證。',
   run: ['node scripts/serve.mjs --root app --port 8080', 'python3 -m http.server 8080 --bind 127.0.0.1 -d app'], file_count: files.length + 1, files: files.map(f => ({ path: f, bytes: statSync(join(pkgDir, f)).size })) };
 writeFileSync(join(pkgDir, 'MANIFEST.json'), JSON.stringify(manifest, null, 1) + '\n');
-writeFileSync(join(OUT, 'SOURCE_SHA256SUMS.txt'), sums);
+writeFileSync(join(OUT, NAME + '.SOURCE_SHA256SUMS.txt'), sums);
 
 // 4. ZIP（固定檔案順序）與 Git Bundle
 const zipPath = join(OUT, NAME + '.zip'); rmSync(zipPath, { force: true });
@@ -91,7 +93,7 @@ step('自 bundle clone 後 HEAD 與來源 commit 相同', sh('git', ['-C', clone
 step('clone 後 git fsck 通過', spawnSync('git', ['-C', clone, 'fsck', '--strict'], { encoding: 'utf8' }).status === 0);
 
 const ok = log.every(l => l.pass);
-writeFileSync(join(OUT, 'RELEASE_VERIFY.json'), JSON.stringify({ verified_at: new Date().toISOString(), name: NAME, source_commit: commit, source_tree: tree, zip_sha256: sha(zipPath), bundle_sha256: sha(bundlePath), zip_bytes: statSync(zipPath).size, bundle_bytes: statSync(bundlePath).size, file_count: files.length + 1, ok, log }, null, 1) + '\n');
+writeFileSync(join(OUT, NAME + '.RELEASE_VERIFY.json'), JSON.stringify({ verified_at: new Date().toISOString(), name: NAME, source_commit: commit, source_tree: tree, zip_sha256: sha(zipPath), bundle_sha256: sha(bundlePath), zip_bytes: statSync(zipPath).size, bundle_bytes: statSync(bundlePath).size, file_count: files.length + 1, ok, log }, null, 1) + '\n');
 rmSync(tmp, { recursive: true, force: true });
 console.log(ok ? '\n交付包驗證通過 → deliverables/' : '\n交付包驗證失敗');
 process.exit(ok ? 0 : 1);

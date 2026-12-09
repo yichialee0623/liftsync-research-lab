@@ -1,16 +1,22 @@
 {
-  "name": "liftsync-data-lab",
+  "name": "liftsync-research-lab",
   "version": "0.1.0",
   "private": true,
-  "description": "LiftSync Data Lab — Sensor Analytics & Engineering Validation (V0.1 教學入口)",
+  "description": "LiftSync Research Lab — 實驗資料檢查站與實驗分析頁（V0.1，延續 LiftSync Data Lab v0.1.0）",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node scripts/serve.mjs --root app --port 8080",
-    "start:subpath": "node scripts/serve.mjs --root app --port 8081 --base /data-lab/",
+    "start:subpath": "node scripts/serve.mjs --root app --port 8081 --base /research-lab/",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser/run.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
-    "verify:upstream": "node scripts/verify-upstream.mjs"
+    "fixtures:research": "node scripts/make-research-fixtures.mjs --upstream ../reference/upstream/web",
+    "fixtures:research:check": "node scripts/make-research-fixtures.mjs --upstream ../reference/upstream/web --check",
+    "verify:upstream": "node scripts/verify-upstream.mjs",
+    "verify": "node scripts/run-verification.mjs",
+    "release": "node scripts/build-release.mjs"
   }
 }

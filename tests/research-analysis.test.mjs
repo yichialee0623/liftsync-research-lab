@@ -117,6 +117,8 @@ test('Session 還原：同一檔兩通道不重複附加標記', () => {
   const B = synthRun('SYN_B_biceps_session.json', '肱二頭肌', 'cfg1', 'B');
   const cfg = analysisConfig([B]); const res = restoreConfig(cfg, [load('SYN_B_biceps_session.json')]);
   assert.equal(res.runs[0].markers.length, 13); assert.equal(res.runs[0].alignment.status, 'session_shared_host_time');
+  const none = restoreConfig(cfg, []);
+  assert.equal(none.missing.length, 1, 'Session 檔同時提供 EMG 與 IMU：缺檔只列一次');
 });
 
 test('統計 CSV 與檢查站報告：欄位齊全、試算表公式注入防護、無法評估不算通過', () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex">
-<title>LiftSync Data Lab — Sensor Analytics &amp; Engineering Validation</title>
+<title>LiftSync Research Lab — Sensor Analytics &amp; Engineering Validation</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles/datalab.css">
 </head>
@@ -14,14 +14,20 @@
 <header id="site-header"></header>
 <main id="main" class="container">
   <section class="hero" aria-labelledby="title">
-    <h1 id="title">LiftSync Data Lab</h1>
+    <h1 id="title">LiftSync Research Lab</h1>
     <p class="tag">Sensor Analytics &amp; Engineering Validation</p>
-    <p class="muted">獨立的教學、數據分析與工程驗證平台，聚焦「驗證數據的標準」：感測器基礎、數據品質、量測重複性與模型驗證。本平台不接手正式產品維護，也不評分任何人的動作。</p>
+    <p class="muted">獨立的教學、數據分析與工程驗證平台，聚焦「驗證數據的標準」：感測器基礎、數據品質、量測重複性與模型驗證。V0.1 延續 LiftSync Data Lab 的教學模組，新增實驗資料檢查站與實驗分析頁。本平台不接手正式產品維護，也不評分任何人的動作。</p>
     <div class="meta" id="hero-meta"></div>
   </section>
 
+  <section aria-labelledby="tools-h" class="section">
+    <h2 id="tools-h">研究工具</h2>
+    <p class="muted">處理你在本機選取的實驗檔案。檔案只在此分頁的記憶體中解析，不上傳、不寫入任何儲存空間；關閉分頁即清除。</p>
+    <ul class="cards" id="tool-cards"><li class="muted">需要啟用 JavaScript 才能顯示研究工具。</li></ul>
+  </section>
+
   <section aria-labelledby="modules-h" class="section">
-    <h2 id="modules-h">10 個模組</h2>
+    <h2 id="modules-h">10 個教學與規劃模組</h2>
     <p class="muted" id="modules-summary"></p>
     <ul class="cards" id="module-cards"><li class="muted">需要啟用 JavaScript 才能顯示模組卡片。</li></ul>
   </section>
@@ -29,14 +35,14 @@
   <section aria-labelledby="road-h" class="section">
     <h2 id="road-h">版本路線</h2>
     <ul class="roadmap" id="roadmap"></ul>
-    <p class="muted">V0.1 只提供教學入口。完整模擬器在 v0.2；真實資料瀏覽、品質與統計在 v0.3。尚未開發的模組只提供導覽與待開發說明，不冒充可用功能。</p>
+    <p class="muted">V0.1 提供教學入口與兩個研究工具（檢查站、分析頁），後者涵蓋 06／07／08 的部分範圍。完整模擬器在 v0.2；完整的真實資料瀏覽、品質與統計在 v0.3。尚未開發的模組只提供導覽與待開發說明，不冒充可用功能。</p>
   </section>
 
   <section aria-labelledby="scope-h" class="section">
     <h2 id="scope-h">資料與使用界線（V0.1）</h2>
-    <div class="notice synthetic"><strong>合成資料一律標示。</strong>畫面與匯出檔都帶有 <code>source_kind=synthetic</code>；使用者在計算器輸入的數值標為 <code>user_entered</code>，來源未驗證。</div>
+    <div class="notice synthetic"><strong>合成資料一律標示。</strong>畫面與匯出檔都帶有 <code>source_kind=synthetic</code>；使用者在計算器輸入的數值標為 <code>user_entered</code>，來源未驗證。研究工具中的檔案由使用者標記來源（真實宣告／合成／不明），預設為「不明」，匯出預設 <code>private</code>。</div>
     <ul class="prose">
-      <li>V0.1 不載入、不上傳任何真實人體量測資料；所有運算在本機瀏覽器完成。</li>
+      <li>本程式碼與發佈包不含任何真實人體量測資料或影片；內建範例全為合成資料。研究工具只在本機瀏覽器處理你選取的檔案，不上傳。</li>
       <li>現有 EMG 板端資料多為 32 讀值的摘要（平均 ADC、MAV、RMS），不能從平均 ADC 還原原始波形，也不能做可靠的頻譜或疲勞分析。</li>
       <li>尚無可核對的人工真值，因此不提供任何門檻、姿勢評分或分類效能宣稱。</li>
     </ul>

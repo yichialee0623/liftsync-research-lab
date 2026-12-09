@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { resolve, relative, dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { MODULES } from '../app/domain/modules.mjs';
+import { MODULES, TOOLS } from '../app/domain/modules.mjs';
 import { SECRET_RE, FORBIDDEN_FILE_RE } from '../scripts/secret-scan.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), APP = join(ROOT, 'app');
@@ -14,9 +14,32 @@ const files = walk(APP), htmls = files.filter(f => f.endsWith('.html')), mjs = f
 const read = f => readFileSync(f, 'utf8');
 const rel = f => relative(ROOT, f);
 
-test('app/ 內容與數量（入口、3 個頁面、模組目錄）', () => {
+test('app/ 內容與數量（入口、2 個研究工具、3 個模組頁面）', () => {
   assert.ok(existsSync(join(APP, 'index.html')));
-  assert.deepEqual(htmls.map(f => relative(APP, f)).sort(), ['index.html', 'modules/01-emg-basics/index.html', 'modules/03-imu-basics/index.html', 'modules/pending.html']);
+  assert.deepEqual(htmls.map(f => relative(APP, f)).sort(), ['index.html', 'modules/01-emg-basics/index.html', 'modules/03-imu-basics/index.html', 'modules/pending.html', 'research/analysis/index.html', 'research/inspector/index.html']);
+});
+
+test('研究工具登錄：檢查站與分析頁；頁面存在；模組 06/07/08 標示部分可用並指向工具', () => {
+  assert.deepEqual(TOOLS.map(t => t.id), ['inspector', 'analysis']);
+  for (const t of TOOLS) assert.ok(existsSync(join(APP, t.slug)), `${t.id} 頁面不存在`);
+  const partial = MODULES.filter(m => m.status === 'partial');
+  assert.deepEqual(partial.map(m => m.id), ['06', '07', '08']);
+  for (const m of partial) { assert.ok(TOOLS.some(t => t.id === m.tool), `${m.id} 指向不存在的工具`); assert.ok(m.done && m.missing, `${m.id} 缺已完成／未完成說明`); }
+});
+
+test('研究純邏輯層（formats／quality／analysis／project／sha256）不含 DOM / fetch', () => {
+  for (const n of ['formats', 'quality', 'analysis', 'project', 'sha256']) assert.doesNotMatch(read(join(APP, 'research', n + '.mjs')).replace(/\/\/.*$/gm, ''), /\b(document|window|navigator|location)\b|\bfetch\(/, `research/${n}.mjs 依賴瀏覽器`);
+});
+
+test('研究資料：只收錄合成範例；manifest 每個檔案標示 synthetic 且雜湊相符；可由產生器重現', async () => {
+  const { createHash } = await import('node:crypto');
+  const dir = join(APP, 'data/synthetic/research'), man = JSON.parse(read(join(dir, 'manifest.json')));
+  const listed = man.files.map(f => f.file).sort(), present = readdirSync(dir).filter(n => n !== 'manifest.json').sort();
+  assert.deepEqual(present, listed);
+  for (const f of man.files) {
+    assert.equal(f.source_kind, 'synthetic'); assert.equal(f.contains_human_measurement, false); assert.match(f.file, /^SYN_/);
+    assert.equal(createHash('sha256').update(readFileSync(join(dir, f.file))).digest('hex'), f.sha256, f.file);
+  }
 });
 
 test('HTML：lang、viewport、CSP、無 inline script/style/事件屬性', () => {
@@ -68,19 +91,19 @@ test('核心分析層（app/analysis、app/domain）不含 DOM / window / docume
   for (const f of mjs.filter(x => /app\/(analysis|domain)\//.test(x))) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ''), /\b(document|window|navigator|location|localStorage)\b|\bfetch\(/, `${rel(f)} 依賴瀏覽器`);
 });
 
-test('CSS：只含 Data Lab 自有選擇器；無外部 @import / url()；有 reduced-motion', () => {
+test('CSS：只含本專案自有選擇器；無外部 @import / url()；有 reduced-motion', () => {
   const css = read(join(APP, 'styles/datalab.css'));
   assert.doesNotMatch(css, /@import|url\(\s*['"]?(?:https?:|\/\/)/); assert.match(css, /prefers-reduced-motion/); assert.match(css, /:focus-visible/);
 });
 
-test('模組登錄：10 個、編號唯一、僅 01 與 03 可用、可用者有頁面、其餘沒有目錄', () => {
+test('模組登錄：10 個、編號唯一、僅 01 與 03 有模組頁面、其餘沒有目錄', () => {
   assert.equal(MODULES.length, 10); assert.deepEqual(MODULES.map(m => m.id), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
   assert.equal(new Set(MODULES.map(m => m.slug)).size, 10);
   assert.deepEqual(MODULES.filter(m => m.status === 'available').map(m => m.id), ['01', '03']);
   for (const m of MODULES) {
     const dir = join(APP, 'modules', m.slug);
     assert.equal(existsSync(join(dir, 'index.html')), m.status === 'available', `${m.id} 頁面存在性與狀態不符`);
-    if (m.status === 'planned') { assert.ok(m.needs && m.target, `${m.id} 缺待開發說明`); assert.ok(['v0.2', 'v0.3', 'v0.4', 'v0.5'].includes(m.target)); }
+    if (m.status !== 'available') { assert.ok(m.needs && m.target, `${m.id} 缺待開發說明`); assert.ok(['v0.2', 'v0.3', 'v0.4', 'v0.5'].includes(m.target)); }
   }
   assert.deepEqual(Object.fromEntries(MODULES.map(m => [m.id, m.target])), { '01': 'v0.1', '02': 'v0.2', '03': 'v0.1', '04': 'v0.2', '05': 'v0.2', '06': 'v0.3', '07': 'v0.3', '08': 'v0.3', '09': 'v0.4', '10': 'v0.5' });
 });
@@ -125,8 +148,9 @@ test('E01 隔離：Data Lab 無任何檔案與上游基準逐位元相同（需�
 });
 
 test('U02 色彩對比（由 CSS 代幣計算）：文字 ≥ 4.5:1，控制項邊框 ≥ 3:1', () => {
-  const css = read(join(APP, 'styles/datalab.css')), tok = {};
-  for (const m of css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)) tok[m[1]] = m[2];
+  // 只取螢幕主題代幣（列印用淺色代幣在 @media print 內另計）
+  const css = read(join(APP, 'styles/datalab.css')).split('@media print')[0], tok = {};
+  for (const m of css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) tok[m[1]] = m[2];
   const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(tok[a]), lum(tok[b])].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const text = [['text', 'bg'], ['text', 'surface'], ['muted', 'bg'], ['muted', 'surface'], ['muted', 'surface-2'], ['faint', 'bg'], ['faint', 'surface'], ['faint', 'surface-2'],

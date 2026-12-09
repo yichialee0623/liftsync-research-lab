@@ -2,7 +2,28 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
-## [0.1.0] — 2026-12-07 · Phase 2
+## [Research Lab 0.1.0] — 2026-12-09 · 分支 `research-lab-v0.1`
+
+延續 LiftSync Data Lab v0.1.0（`d8f58a2`）；上游格式比對 `6347c8f`（見 `docs/SOURCE_COMMITS.md`）。
+
+### Added
+- **實驗資料檢查站**（`app/research/inspector/`）：辨識舊版 EMG 四欄、新版 MAV/RMS 特徵 CSV（USB／Session）、samples.csv、IMU 三欄／九欄、Session IMU CSV、Session JSON、markers.csv；20 餘項品質檢查（缺值、時間重置、漏序、時間缺口、近端點、基準變化、差值與 MAV／RMS 一致性、常數訊號、IMU 角度與六軸、零點、通道缺失、來源、標記），列出觸發條件、受影響列數與問題時段（列號、檔案行號、秒數），缺欄時「無法評估」；保留檔名、SHA-256、格式、標題、編碼、時間欄與基準、單位；可調參數；匯出檢查報告 JSON／CSV。
+- **實驗分析頁**（`app/research/analysis/`）：回合（肌肉、配置、側別、來源、用途）、EMG／IMU 時序圖（拖曳選取）、人工觀察與提示時間區間分開保存、依格式可得的描述統計（逐區間、依類別、動作－休息對照）、同肌肉同配置比較（不同肌肉分組）、統計 CSV／分析設定 JSON／SVG 匯出、以 SHA-256 還原、可列印成 PDF 的報告。
+- 純邏輯模組：`formats.mjs`、`quality.mjs`、`analysis.mjs`、`project.mjs`、純 JS `sha256.mjs`。
+- `scripts/make-research-fixtures.mjs`：唯讀匯入上游匯出程式（先驗證 blob 雜湊）產生 14 個合成驗證檔，含注入故障；`--check` 可重現。
+- 首頁「研究工具」區；選單分組；06／07／08 改為「部分可用」並連到工具；研究頁面橫幅標示本機檔案處理範圍。
+- 圖表：不等間距序列（每像素 min/max 抽樣）、提示細條與標線、回合比較點圖、SVG 匯出；列印樣式（只輸出報告、A4）。
+- 測試：33 個研究單元測試、靜態契約更新；8 個研究工具瀏覽器測試（含拖曳、還原、PDF、載入資料後的響應式）。
+
+### Changed
+- 產品名改為 LiftSync Research Lab；package 名稱 `liftsync-research-lab`；子路徑示例改為 `/research-lab/`。
+- 交付檔與驗證紀錄改以 `LiftSync-Research-Lab-v0.1.0.*` 命名，不覆蓋 Data Lab v0.1.0 交付檔。
+
+### Notes
+- 所有驗證只使用合成資料；未取得、未使用任何已授權的真實量測資料或影片。
+- 未推送、未建立 PR、未部署。
+
+## [Data Lab 0.1.0] — 2026-12-07 · Phase 2
 
 ### Added
 - 首頁：LiftSync Data Lab／Sensor Analytics & Engineering Validation、版本、研究用途、10 個模組卡片（可用／開發中）、版本路線、資料界線。

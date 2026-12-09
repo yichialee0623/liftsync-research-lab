@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>實驗分析頁 — LiftSync Research Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../styles/datalab.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container">
+  <nav class="crumbs no-print" aria-label="路徑"><a href="../../index.html">首頁</a> / 研究工具 / 實驗分析頁</nav>
+  <div class="page-head">
+    <h1>實驗分析頁 <span class="faint">Experiment Analysis</span></h1>
+    <div class="tags" id="tags"></div>
+    <p class="lead">把同一次錄製的 EMG、IMU 檔案組成「回合」，在時序圖上人工選取動作與休息區間，計算該格式可取得的描述統計，並比較同肌肉、同配置的不同回合。</p>
+    <div class="notice warn" role="note"><strong>研究狀態：探索性描述。</strong>結果不是門檻、姿勢正誤判定或分類效能。人工觀察區間是你從訊號圖選取的範圍，未經影片核對；提示時間是預定指令，不是觀察到的動作。兩者分開保存、分開計算。</div>
+    <div class="notice info" role="note"><strong>資料處理範圍：</strong>檔案只在此分頁的記憶體中處理，不上傳、不寫入瀏覽器儲存空間。分析設定 JSON 只記錄檔案雜湊與人工設定，不含量測數值。</div>
+  </div>
+
+  <section class="section" aria-labelledby="runs-h">
+    <h2 id="runs-h"><span class="n">1</span>回合與資料來源</h2>
+    <div class="run-tabs" id="run-tabs" role="group" aria-label="回合"></div>
+    <div class="btn-row">
+      <button class="btn" type="button" id="add-run">＋ 新增回合</button>
+      <button class="btn" type="button" id="load-demo">載入合成示範（4 回合）</button>
+    </div>
+    <div id="run-editor"></div>
+    <p class="status-line" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="section" aria-labelledby="chart-h">
+    <h2 id="chart-h"><span class="n">2</span>EMG 與 IMU 時序圖</h2>
+    <div class="controls" id="chart-controls">
+      <div class="field"><label for="emg-metric">EMG 指標</label><select id="emg-metric"></select></div>
+      <div class="field"><label for="imu-metric">IMU 指標</label><select id="imu-metric"></select></div>
+      <div class="field"><label for="view-start">檢視起點（s）</label><input type="number" id="view-start" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label for="view-end">檢視終點（s）</label><input type="number" id="view-end" step="0.1" inputmode="decimal"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="button" id="view-apply">套用檢視範圍</button>
+      <button class="btn" type="button" id="view-all">顯示全段</button>
+      <label class="radio-row"><label><input type="checkbox" id="show-flags"> 標示品質旗標時段</label></label>
+    </div>
+    <p class="faint" id="brush-hint">在圖上按住並左右拖曳可選取時間範圍，選取結果會填入下方「新增人工觀察區間」的起訖欄位；也可直接輸入秒數。</p>
+    <div class="legend" id="chart-legend"></div>
+    <figure class="chart brushable" id="emg-fig"><div id="emg-chart"></div><figcaption id="emg-cap"></figcaption></figure>
+    <figure class="chart brushable" id="imu-fig"><div id="imu-chart"></div><figcaption id="imu-cap"></figcaption></figure>
+  </section>
+
+  <section class="section" aria-labelledby="iv-h">
+    <h2 id="iv-h"><span class="n">3</span>動作與休息區間</h2>
+    <div class="panel-box basis-manual">
+      <h3>新增人工觀察區間</h3>
+      <div class="controls">
+        <div class="field"><span class="lbl" id="kind-lbl">類別</span>
+          <div class="radio-row" role="radiogroup" aria-labelledby="kind-lbl">
+            <label><input type="radio" name="iv-kind" value="action" checked> 動作</label>
+            <label><input type="radio" name="iv-kind" value="rest"> 休息</label>
+          </div></div>
+        <div class="field"><label for="iv-start">起點（s，含）</label><input type="number" id="iv-start" step="0.001" inputmode="decimal"></div>
+        <div class="field"><label for="iv-end">終點（s，不含）</label><input type="number" id="iv-end" step="0.001" inputmode="decimal"></div>
+        <div class="field"><label for="iv-label">標籤</label><input type="text" id="iv-label" maxlength="60" placeholder="例如：第 1 次拉回"></div>
+        <div class="field"><label for="iv-note">觀察備註</label><input type="text" id="iv-note" maxlength="200" placeholder="例如：訊號圖起始上升"></div>
+      </div>
+      <div class="btn-row"><button class="btn primary" type="button" id="add-manual">新增人工觀察區間</button></div>
+      <p class="error" id="iv-error" role="alert"></p>
+    </div>
+    <div class="split">
+      <div class="panel-box basis-manual"><h3>人工觀察區間 <span class="faint">manual_observation</span></h3><div id="manual-list"></div></div>
+      <div class="panel-box basis-cue"><h3>提示時間區間 <span class="faint">scheduled_cue</span></h3>
+        <div class="controls">
+          <div class="field"><label for="tpl-start">70 秒提示協議起點（s）</label><input type="number" id="tpl-start" step="0.001" value="0" inputmode="decimal"><span class="hint">上游協議：靜止 10 s → 5×（動作 7 s＋休息 3 s）→ 靜止 10 s</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="cue-from-markers">由檔案提示標記建立</button>
+          <button class="btn" type="button" id="cue-from-template">套用 70 秒模板</button>
+          <button class="btn" type="button" id="cue-clear">清除提示區間</button>
+        </div>
+        <div id="cue-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="st-h">
+    <h2 id="st-h"><span class="n">4</span>描述統計（目前回合）</h2>
+    <div class="controls">
+      <div class="field"><label for="basis">區間依據</label><select id="basis"><option value="manual_observation">人工觀察</option><option value="scheduled_cue">提示時間</option></select></div>
+      <div class="field"><label for="metric">指標</label><select id="metric"></select></div>
+      <div class="field"><span class="lbl">品質旗標列</span><label class="radio-row"><label><input type="checkbox" id="exclude-flags"> 排除被警示／不一致標記的列</label></label></div>
+    </div>
+    <div id="stats-out"></div>
+  </section>
+
+  <section class="section" aria-labelledby="cmp-h">
+    <h2 id="cmp-h"><span class="n">5</span>回合比較（同肌肉、同配置）</h2>
+    <p class="muted">使用上方相同的指標與區間依據。不同肌肉、或同肌肉但配置不同的回合分在不同組，組間不比較。</p>
+    <div id="compare-out"></div>
+  </section>
+
+  <section class="section no-print" aria-labelledby="ex-h">
+    <h2 id="ex-h"><span class="n">6</span>匯出與報告</h2>
+    <div class="btn-row">
+      <button class="btn" type="button" id="export-stats">匯出統計 CSV</button>
+      <button class="btn" type="button" id="export-config">匯出分析設定 JSON</button>
+      <button class="btn" type="button" id="export-emg-svg">EMG 圖 SVG</button>
+      <button class="btn" type="button" id="export-imu-svg">IMU 圖 SVG</button>
+      <button class="btn" type="button" id="export-cmp-svg">比較圖 SVG</button>
+    </div>
+    <div class="panel-box">
+      <h3>還原分析設定</h3>
+      <p class="muted">一次選取「分析設定 JSON」與它所列的資料檔。檔案以 SHA-256 配對；缺少的檔案會列出。</p>
+      <input type="file" id="restore-in" multiple accept=".json,.csv,.txt,application/json,text/csv">
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" type="button" id="make-report">產生分析報告</button>
+      <button class="btn" type="button" id="print-report" disabled>列印／另存 PDF</button>
+    </div>
+  </section>
+
+  <section id="report" class="report" aria-label="分析報告"></section>
+</main>
+<footer id="site-footer"></footer>
+<datalist id="muscles">
+  <option value="肱二頭肌"></option><option value="前臂屈肌"></option><option value="後三角肌"></option><option value="背闊肌"></option>
+  <option value="斜方肌中束"></option><option value="菱形肌"></option><option value="豎脊肌"></option>
+</datalist>
+<noscript><p class="container">此頁面需要 JavaScript（ES modules）。請以本機 HTTP 伺服器開啟。</p></noscript>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

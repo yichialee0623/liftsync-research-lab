@@ -145,7 +145,9 @@ export function restoreConfig(config, items) {
   for (const rc of config.runs) {
     const run = newRun({ id: String(rc.id).slice(0, 40), label: String(rc.label ?? '').slice(0, 80), muscle: String(rc.muscle ?? '').slice(0, 80), configuration: String(rc.configuration ?? '').slice(0, 160), side: String(rc.side ?? '').slice(0, 40), notes: String(rc.notes ?? '').slice(0, 500),
       source_kind: SOURCE_KINDS.includes(rc.source_kind) ? rc.source_kind : SOURCE_KIND.UNKNOWN, purpose: PURPOSES.includes(rc.purpose) ? rc.purpose : 'unverified' });
+    const seen = new Set();
     for (const f of rc.files ?? []) {
+      if (seen.has(f.sha256)) continue; seen.add(f.sha256);     // Session JSON 同時提供 EMG 與 IMU：同一檔只列一次
       const it = bySha.get(f.sha256);
       if (!it) { missing.push({ run_id: run.id, file_name: f.file_name, sha256: f.sha256 }); continue; }
       const res = attachToRun(run, it); if (!res.ok) warnings.push(...res.errors);

@@ -1,4 +1,4 @@
-# 架構（V0.1）
+# 架構（Research Lab V0.1，延續 Data Lab V0.1）
 
 原生 HTML／CSS／JavaScript ES modules，零執行期依賴；純數學與 UI 分離。
 
@@ -30,3 +30,20 @@ verification/             環境紀錄、上游完整性、測試結果、截圖
 
 ## 未來整合（不屬 V0.1）
 `app/` 可獨立部署；若日後納入正式站，需團隊核准並調整其 WSGI 公開清單（Phase 0 §11）。
+
+## Research Lab V0.1 增加的部分
+```
+app/research/
+  sha256.mjs     純 JS SHA-256（檔案雜湊；不依賴 SubtleCrypto，Node 與瀏覽器相同）
+  formats.mjs    格式辨識與解析 → dataset {format, source, channels:{emg,imu}, markers, session}；缺值為 null
+  quality.mjs    runChecks(dataset, params) → 每項 {status, trigger_zh, count, denominator, spans[]}；版次 research-qc-0.1.0
+  analysis.mjs   指標、區間（manual_observation／scheduled_cue）、intervalStats、runSummary、compareRuns、統計 CSV 列
+  project.mjs    回合組裝、對齊狀態、分析設定 JSON（只含雜湊）匯出／還原、檢查報告
+  ui.mjs         兩個頁面共用的 DOM 元件（檔案讀取、檢查表、來源列表、下載）
+  inspector/     實驗資料檢查站
+  analysis/      實驗分析頁（含報告與列印）
+app/data/synthetic/research/   由上游匯出程式產生的 14 個合成檔＋manifest.json
+```
+- 純邏輯（formats／quality／analysis／project／sha256）不含 DOM，Node 單元測試直接匯入；靜態測試強制檢查。
+- 資料只在記憶體：沒有 IndexedDB／Web Storage；設定以 JSON 檔匯出、以 SHA-256 配對還原。
+- 報告以 DOM 產生於 `#report`，列印時 `body.has-report` 只顯示報告；不使用第三方 PDF 函式庫（由瀏覽器「另存為 PDF」）。

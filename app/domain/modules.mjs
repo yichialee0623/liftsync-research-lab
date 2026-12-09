@@ -1,5 +1,7 @@
 // 十個模組的登錄表（單一事實來源）。內容摘自 Phase 1 十模組規格。
-// status: 'available'（V0.1 已可用）| 'planned'（僅導覽與待開發說明，不含任何功能）
+// status: 'available'（已可用）| 'partial'（Research Lab V0.1 已提供部分功能，連到研究工具；其餘仍待開發）
+//         | 'planned'（僅導覽與待開發說明，不含任何功能）
+// 研究工具（tool）：inspector = 實驗資料檢查站；analysis = 實驗分析頁。
 export const MODULES = Object.freeze([
   { id: '01', slug: '01-emg-basics', status: 'available', target: 'v0.1', short: 'EMG 基礎教學', en: 'EMG Basics',
     purpose: '閱讀 ADC、baseline、difference、MAV、RMS、原始波形與窗摘要；用小型已知序列計算並切換說明。',
@@ -19,15 +21,21 @@ export const MODULES = Object.freeze([
     purpose: '對已知共同時間軸加入兩路延遲與漂移，比較單路規則及聯合規則，調整人工錨點。',
     output: '顯示偏移、漂移、對齊後殘差與缺資料區段。合成 ground truth 可測假警報與漏報；真實資料僅在確認共同來源後評估。',
     needs: '依賴 02 與 04 的合成訊號。' },
-  { id: '06', slug: '06-real-data-browser', status: 'planned', target: 'v0.3', short: '真實實驗數據瀏覽', en: 'Real-Data Browser',
+  { id: '06', slug: '06-real-data-browser', status: 'partial', tool: 'inspector',
+    done: 'Research Lab V0.1 檢查站：本機選檔、格式辨識、SHA-256、來源／時間基準／單位保留、未知格式回報具體欄位。',
+    missing: '尚未提供：依日期／肌肉／用途篩選的資料索引、與 143 筆資產索引的雜湊比對、重複副本追查。', target: 'v0.3', short: '真實實驗數據瀏覽', en: 'Real-Data Browser',
     purpose: '依日期、肌肉、用途、韌體及品質篩選；使用者本機選檔，與索引 SHA-256 比對。',
     output: '呈現來源、重複副本、資料格式與回合摘要。索引檔與原始資料分開；未知格式回報具體欄位錯誤。',
     needs: '需要資料索引（143 筆資產／25 個回合）與經授權的本機資料；V0.1 不載入任何真實人體量測資料。' },
-  { id: '07', slug: '07-quality-analysis', status: 'planned', target: 'v0.3', short: '訊號品質分析', en: 'Signal Quality',
+  { id: '07', slug: '07-quality-analysis', status: 'partial', tool: 'inspector',
+    done: 'Research Lab V0.1 檢查站：缺值、時間重置、漏序、時間缺口、近端點、基準變化、通道缺失、差值與 MAV/RMS 一致性；逐段定位、可用占比；警示／不一致／無法評估分開顯示；參數有版次。',
+    missing: '尚未提供：停更與重貼的進階判定、跨回合品質彙總、門檻設定檔管理。', target: 'v0.3', short: '訊號品質分析', en: 'Signal Quality',
     purpose: '檢查時間、序號、近端點、基準、缺值、停更、完整性；檢查門檻可配置且有版次。',
     output: '各旗標逐段定位、可用時間占比及排除原因。警示、不可分析和未評估分別顯示。',
     needs: '需要 06 的匯入層與品質旗標資料契約。' },
-  { id: '08', slug: '08-statistics-features', status: 'planned', target: 'v0.3', short: '描述統計與特徵工程', en: 'Statistics & Features',
+  { id: '08', slug: '08-statistics-features', status: 'partial', tool: 'analysis',
+    done: 'Research Lab V0.1 分析頁：人工選取動作／休息區間（與提示時間分開保存）、依格式可得的描述統計、同肌肉同配置回合比較、CSV／JSON／SVG 匯出與可列印報告。',
+    missing: '尚未提供：滑動窗特徵工程、窗重疊設定、兩路時序特徵、特徵定義檔匯出。', target: 'v0.3', short: '描述統計與特徵工程', en: 'Statistics & Features',
     purpose: '已選肌肉／動作下取窗與分層，分析均值、中位數、標準差、IQR、範圍、MAV／RMS 與兩路時序特徵。',
     output: '匯出特徵定義、樣本數、窗重疊、缺樣政策及來源。原始點 RMS、窗 RMS 平均值分欄；資料量不足或摘要檔無法計算的特徵拒算。',
     needs: '需要 06 的匯入層；V0.1 的 01 號模組已示範單一數列的同類計算。' },
@@ -43,4 +51,15 @@ export const MODULES = Object.freeze([
 
 export const byId = id => MODULES.find(m => m.id === id) ?? null;
 export const availableCount = () => MODULES.filter(m => m.status === 'available').length;
-export const PHASE_ROADMAP = Object.freeze({ 'v0.1': '01、03 教學入口', 'v0.2': '02、04、05 模擬器', 'v0.3': '06、07、08 真實資料', 'v0.4': '09 門檻', 'v0.5': '10 模型比較', 'v1.0': '研究版本整理' });
+export const partialCount = () => MODULES.filter(m => m.status === 'partial').length;
+
+/** Research Lab V0.1 研究工具（不屬於 10 個教學模組編號）。 */
+export const TOOLS = Object.freeze([
+  { id: 'inspector', slug: 'research/inspector/index.html', short: '實驗資料檢查站', en: 'Data Inspector', status: 'available',
+    purpose: '匯入舊版 EMG、新版 MAV/RMS、IMU 三欄／九欄與 LiftSync Session JSON；檢查缺值、時間重置、漏序、近端點、基準變化與通道缺失，列出觸發條件與問題時段。',
+    output: '檢查報告 JSON／CSV（含檔案雜湊、時間基準、單位與參數版次）。缺少必要欄位時顯示「無法評估」。' },
+  { id: 'analysis', slug: 'research/analysis/index.html', short: '實驗分析頁', en: 'Experiment Analysis', status: 'available',
+    purpose: '顯示 EMG 與 IMU 時序圖，人工選取動作與休息區間，計算該格式可得的描述統計，比較同肌肉、同配置的不同回合。',
+    output: '統計 CSV、分析設定 JSON、圖表 SVG 與可列印成 PDF 的分析報告。人工觀察與提示時間分開保存。' },
+]);
+export const PHASE_ROADMAP = Object.freeze({ 'v0.1': '01、03 教學入口＋研究工具（檢查站、分析頁）', 'v0.2': '02、04、05 模擬器', 'v0.3': '06、07、08 真實資料', 'v0.4': '09 門檻', 'v0.5': '10 模型比較', 'v1.0': '研究版本整理' });
