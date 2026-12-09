@@ -1,12 +1,12 @@
 {
- "tested_commit": "d0f452cff04403eade7dae9d16a6c990cfdda105",
+ "tested_commit": "e53d01d7c9721e9201d44ed31dbcb1978551093a",
  "working_tree_clean": true,
- "started_at": "2026-12-07T04:28:54.340Z",
+ "started_at": "2026-12-09T08:16:34.137Z",
  "steps": {
   "environment": "recorded",
   "unit": {
-   "tests": 78,
-   "pass": 78,
+   "tests": 114,
+   "pass": 114,
    "fail": 0,
    "skipped": 0,
    "exit": 0
@@ -18,17 +18,21 @@
    "pinned_commit": "d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b"
   },
   "browser": {
-   "total": 31,
-   "pass": 31,
+   "total": 49,
+   "pass": 49,
    "fail": 0,
    "exit": 0
   },
+  "research_fixtures": {
+   "exit": 0,
+   "detail": "可重現性檢查通過：15 個檔案位元組相同"
+  },
   "python_http_server_smoke": {
    "exit": 0,
-   "passed": 6,
+   "passed": 8,
    "failed": 0
   }
  },
- "finished_at": "2026-12-07T04:30:01.785Z",
+ "finished_at": "2026-12-09T08:19:43.936Z",
  "all_passed": true
 }
