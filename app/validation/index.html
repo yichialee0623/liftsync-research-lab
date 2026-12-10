@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>歷史實驗數據驗證 — LiftSync Research Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../styles/datalab.css">
+<link rel="stylesheet" href="../styles/replay.css">
+<link rel="stylesheet" href="../styles/validation.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container wide">
+  <nav class="crumbs no-print" aria-label="路徑"><a href="../index.html">首頁</a> / 研究工具 / 歷史實驗數據驗證</nav>
+  <div class="page-head">
+    <h1>歷史實驗數據驗證 <span class="faint">Historical Data Validation</span></h1>
+    <div class="tags" id="tags"></div>
+    <p class="lead"><strong>讓每個警示都能回溯到實際量測數值，而不只是呈現系統判定結果。</strong>匯入歷史實驗 ZIP 後，可看到原始 Pitch／Roll、baseline 修正後的相對 Roll、超標區間（正式警示與暫態分開標示）、EMG RMS 動作 vs 休息的統計，並點選任一時間點追溯到原始檔案名稱、列號與序列埠封包。</p>
+    <div class="notice warn" role="note"><strong>這是檢視與驗證用的工程工具，不是姿勢判定。</strong>「未觸發警示」不代表姿勢正確；「EMG 活動差異不明顯」只代表動作區段 RMS 中位數沒有高於休息區段所選百分位，不代表肌肉沒有出力；Roll 是裝置相對角度，不是人體後仰角度。沒有影片人工標註或其他獨立標準答案時，本頁不計算準確率、靈敏度或特異度，也不判定哪個門檻較好。</div>
+    <div class="notice info" role="note"><strong>資料處理範圍：</strong>檔案只在此分頁的記憶體中處理，不上傳、不保存、不寫入瀏覽器儲存空間。公開網站只內建合成示範資料；真實人體實驗資料請自行在你的電腦上匯入，關閉分頁即清除。</div>
+  </div>
+
+  <section class="section" aria-labelledby="imp-h">
+    <h2 id="imp-h"><span class="n">1</span>匯入歷史實驗資料</h2>
+    <div class="import-grid">
+      <div>
+        <div class="dropzone" id="dropzone" tabindex="-1">
+          <strong>把實驗 ZIP（可一次多個）拖曳到這裡</strong>
+          <span class="faint">全部匯入後，用下方的日期與時間選單切換，不需要重新匯入。ZIP 在記憶體中讀取（不解壓到磁碟）。若 ZIP 內有 emg_serial_raw.jsonl／imu_serial_raw.jsonl，可在追溯面板檢視原始封包。</span>
+          <input type="file" id="v-file" aria-label="選擇歷史實驗檔案（ZIP、CSV、JSON）" multiple accept=".zip,.csv,.json,.txt">
+        </div>
+        <div class="btn-row"><button class="btn" type="button" id="v-demo">載入合成示範（8 次虛構測量，含序列埠封包）</button><button class="btn" type="button" id="v-clear">清除全部</button></div>
+      </div>
+      <div class="field"><label for="v-tz">日期換算時區</label><select id="v-tz"><option value="Asia/Taipei" selected>Asia/Taipei（UTC+8，與上游紀錄顯示一致）</option><option value="UTC">UTC</option></select><span class="hint">metadata 的 started_at 是 UTC，依此時區換算成日期與時間。</span></div>
+    </div>
+    <p class="status-line" id="v-status" role="status" aria-live="polite"></p>
+    <div id="v-archive"></div>
+  </section>
+
+  <div id="v-body" hidden>
+  <section class="section" aria-labelledby="sel-h">
+    <h2 id="sel-h"><span class="n">2</span>選擇實驗與調整規則</h2>
+    <div class="selectors">
+      <div class="field"><label for="v-date">實驗日期</label><select id="v-date"></select></div>
+      <div class="field"><label for="v-run">實驗時間（測量）</label><select id="v-run"></select></div>
+      <div class="field"><span class="lbl">資料狀態</span><div class="chip-row" id="v-badges"></div></div>
+    </div>
+    <div class="controls" id="v-params">
+      <div class="field"><label for="v-th">IMU 角度門檻（°）</label><input type="number" id="v-th" min="5" max="40" step="1" value="20" inputmode="decimal"><input type="range" id="v-th-range" min="5" max="40" step="1" value="20" aria-label="IMU 角度門檻（滑桿）"><span class="hint">5–40°；V0.1 = 20°。超過門檻才算超標（嚴格大於）。</span></div>
+      <div class="field"><label for="v-dur">最短持續時間（s）</label><input type="number" id="v-dur" min="0.1" max="1" step="0.1" value="0.3" inputmode="decimal"><input type="range" id="v-dur-range" min="0.1" max="1" step="0.1" value="0.3" aria-label="最短持續時間（滑桿）"><span class="hint">0.1–1.0 s；V0.1 = 0.3 s。持續時間 = 區間首尾樣本的時間差。</span></div>
+      <div class="field"><label for="v-pct">EMG 休息參考百分位</label><select id="v-pct"><option value="50">休息 RMS P50</option><option value="75">休息 RMS P75</option><option value="90">休息 RMS P90</option><option value="95" selected>休息 RMS P95（V0.1）</option></select><span class="hint">動作 RMS 中位數要高於這個休息百分位才算「差異明顯」。</span></div>
+      <div class="field"><label for="v-head">休息轉場排除：開頭（s）</label><input type="number" id="v-head" min="0" max="2" step="0.1" value="0" inputmode="decimal"><span class="hint">0–2 s；只截掉休息區段開頭（動作剛結束的過渡）。</span></div>
+      <div class="field"><label for="v-tail">休息轉場排除：結尾（s）</label><input type="number" id="v-tail" min="0" max="2" step="0.1" value="0" inputmode="decimal"><span class="hint">0–2 s；只截掉休息區段結尾（動作將開始的過渡）。</span></div>
+      <div class="field"><span class="lbl">&nbsp;</span><button class="btn primary" type="button" id="v-reset">還原 V0.1 規則</button></div>
+    </div>
+    <p class="sync-status" id="v-rules-note" role="status" aria-live="polite"></p>
+    <div class="stats" id="v-metrics" aria-label="目前參數下的即時結果"></div>
+    <p class="faint small" id="v-metrics-note"></p>
+  </section>
+
+  <div class="scrubbar" id="v-scrubbar" role="group" aria-label="共用時間軸控制">
+    <button class="btn" type="button" id="v-prev" title="前一個樣本（←）">◀</button>
+    <label class="inline" for="v-t">t（s）<input type="number" id="v-t" min="0" step="0.01" value="0" inputmode="decimal"></label>
+    <button class="btn" type="button" id="v-next" title="下一個樣本（→）">▶</button>
+    <input type="range" id="v-scrub" min="0" max="70" step="0.01" value="0" aria-label="資料時間（秒）">
+    <button class="btn" type="button" id="v-prev-ep" title="上一個超標區間">⏮ 超標</button>
+    <button class="btn" type="button" id="v-next-ep" title="下一個超標區間">超標 ⏭</button>
+    <output id="v-cursor-line" for="v-scrub" aria-live="off"></output>
+  </div>
+
+  <section class="section" aria-labelledby="trace-h">
+    <h2 id="trace-h"><span class="n">3</span>時間點追溯 <span class="faint small">點任一張時間序列圖，或用上方時間軸控制</span></h2>
+    <div id="v-trace" class="trace-grid" aria-live="polite"></div>
+    <details id="raw-emg" class="raw-box"><summary>展開 EMG 原始 CSV 表格（目標列前後）</summary><div class="raw-body"></div></details>
+    <details id="raw-imu" class="raw-box"><summary>展開 IMU 原始 CSV 表格（目標列前後）</summary><div class="raw-body"></div></details>
+    <details id="ser-emg" class="raw-box"><summary>emg_serial_raw.jsonl 封包檢視（依 seq 對應）</summary><div class="raw-body"></div></details>
+    <details id="ser-imu" class="raw-box"><summary>imu_serial_raw.jsonl 封包檢視（依 seq 對應）</summary><div class="raw-body"></div></details>
+  </section>
+
+  <section class="section" aria-labelledby="imu-h">
+    <h2 id="imu-h"><span class="n">4</span>IMU 驗證圖表</h2>
+    <p class="faint">所有時間序列共用同一條資料時間軸（x 軸逐像素對齊）；淡藍底＝動作區段、淡綠底＝休息區段（來自提示排程，不是實際觀察到的動作）。紅色＝|相對 Roll| 超過門檻；實線外框＝持續達最短時間的<strong>正式警示</strong>，虛線外框＝<strong>暫態超標</strong>（不構成警示）。</p>
+    <div id="v-imu-summary"></div>
+    <figure class="chart vfig" id="fig-pitch"></figure>
+    <figure class="chart vfig" id="fig-roll"></figure>
+    <figure class="chart vfig" id="fig-rel"></figure>
+    <div class="two-col vboxes"><figure class="chart vfig" id="fig-box-raw"></figure><figure class="chart vfig" id="fig-box-rel"></figure></div>
+    <h3>超標區間清單 <span class="faint small">點「定位」跳到該時刻；列號是原始 IMU 檔案的行號</span></h3>
+    <div id="v-episodes"></div>
+    <h3>逐次動作的最大相對 Roll</h3>
+    <div id="v-imu-strokes"></div>
+  </section>
+
+  <section class="section" aria-labelledby="emg-h">
+    <h2 id="emg-h"><span class="n">5</span>EMG 驗證圖表</h2>
+    <p class="faint">V0.1 的 EMG 規則只用 RMS：比較每次「動作區段 RMS 中位數」與該次「休息區段 RMS 的所選百分位」。下列圖表讓你直接看到這兩個數字從哪裡來。</p>
+    <div id="v-emg-summary"></div>
+    <figure class="chart vfig" id="fig-emg-raw"></figure>
+    <figure class="chart vfig" id="fig-rms"></figure>
+    <figure class="chart vfig" id="fig-mav"></figure>
+    <figure class="chart vfig" id="fig-box-emg"></figure>
+    <h3>逐次動作／休息統計</h3>
+    <div id="v-emg-table"></div>
+    <h3>「EMG 活動差異不明顯」的判讀依據</h3>
+    <ul class="plain basis-list" id="v-emg-basis"></ul>
+  </section>
+
+  <section class="section" aria-labelledby="cross-h">
+    <h2 id="cross-h"><span class="n">6</span>六次實驗並排比較 <span class="faint small">V0.1 固定規則與自訂規則並列</span></h2>
+    <p class="faint">每列是一次實驗；每個指標都分成「V0.1」與「自訂」兩欄（自訂＝上方目前的參數）。「最大相對 Roll」與休息 RMS 百分位不隨角度門檻改變。這些是描述性統計，不代表哪組參數較好。</p>
+    <div id="v-cross-table"></div>
+    <figure class="chart vfig" id="fig-cross"></figure>
+    <div class="btn-row"><button class="btn" type="button" id="cross-csv">匯出 CSV</button><button class="btn" type="button" id="cross-json">匯出 JSON</button><button class="btn" type="button" id="cross-svg">匯出圖 SVG</button></div>
+  </section>
+
+  <section class="section" aria-labelledby="vid-h">
+    <h2 id="vid-h"><span class="n">7</span>影片對照與人工標註 <span class="faint small">選用</span></h2>
+    <p class="faint">選擇與這次實驗對應的影片，與資料時間軸對照播放。影片檔只在你的瀏覽器中播放，不上傳。沒有人工標註或沒有已確認的可靠時間對應時，本頁一律標示姿勢解讀「未驗證」。</p>
+    <div class="two-col">
+      <div>
+        <div class="video-box"><video id="vid" muted playsinline preload="auto" controls aria-label="實驗影片（與資料時間軸對照）"></video><div class="video-msg" id="vid-msg">尚未載入影片</div></div>
+        <div class="controls">
+          <div class="field"><label for="vid-file">選擇本機影片檔</label><input type="file" id="vid-file" accept="video/*,.mp4,.mov,.webm,.m4v"></div>
+          <div class="field"><label for="vid-offset">影片時間偏移（s）　video_t = 偏移 + data_t</label><input type="number" id="vid-offset" step="0.05" value="0" inputmode="decimal"><span class="hint">人工設定，不會自動驗證。</span></div>
+        </div>
+        <div class="btn-row tight"><button class="btn" type="button" data-nudge="-1">−1 s</button><button class="btn" type="button" data-nudge="-0.1">−0.1</button><button class="btn" type="button" data-nudge="0.1">+0.1</button><button class="btn" type="button" data-nudge="1">+1 s</button><button class="btn" type="button" id="vid-anchor">以目前 t 與影片目前時間設為錨點</button><button class="btn" type="button" id="vid-follow" aria-pressed="false">影片播放時帶動資料時間軸</button></div>
+        <p class="sync-status" id="vid-sync" role="status" aria-live="polite"></p>
+        <label class="inline" for="vid-confirm"><input type="checkbox" id="vid-confirm"> 我已用影片中可辨識的事件核對過這個時間對應</label>
+      </div>
+      <div>
+        <h3>姿勢人工標註</h3>
+        <div class="controls">
+          <div class="field"><label for="ann-label">姿勢標籤</label><select id="ann-label"></select></div>
+          <div class="field"><label for="ann-note">備註（選填）</label><input type="text" id="ann-note" maxlength="200"></div>
+        </div>
+        <div class="btn-row tight"><button class="btn" type="button" id="ann-start">標記開始（= 目前 t）</button><button class="btn" type="button" id="ann-end">標記結束並新增</button><button class="btn" type="button" id="ann-csv">匯出標註 CSV</button></div>
+        <p class="faint small" id="ann-pending"></p>
+        <div id="ann-list"></div>
+        <div class="sync-status" id="vid-valid" role="status" aria-live="polite"></div>
+        <div id="ann-compare"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="note-h">
+    <h2 id="note-h"><span class="n">8</span>如何閱讀與限制</h2>
+    <ul id="v-notes"></ul>
+  </section>
+  </div>
+</main>
+<footer id="site-footer"></footer>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

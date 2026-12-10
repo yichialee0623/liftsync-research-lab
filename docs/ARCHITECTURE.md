@@ -72,3 +72,21 @@ app/data/synthetic/replay/        SYNTHETIC_replay_demo_v0.2.zip、manifest.json
 - 規則引擎、解析層、同步、報告、回放狀態為純邏輯（無 DOM／fetch），Node 單元測試直接匯入；`views.mjs`／`main.mjs` 才碰 DOM。靜態測試強制檢查。
 - 判斷鏈：原始資料列 → 區段（標註／人工／標記／模板，記錄來源）→ 公式（`FORMULAS`）→ 結果（帶列號、時間、參數、規則版本）。
 - 影片只以 blob URL 在本機播放；同步映射 `video_t = offset + scale·sensor_t`，scale 限制 0.9–1.1。
+
+## Research Lab V0.3.1 增加的部分（歷史實驗數據驗證）
+```
+app/validation/
+  metrics.mjs   純邏輯：makeEntry（重用 report.analysisInputs）、imuValidation／emgValidation（重用 sandbox.evaluateSandbox）、超標時間占比、休息百分位、跨實驗列與 JSON
+  trace.mjs     純邏輯：點選時間點的追溯（最近樣本、原始列號、判定依據）、CSV 列解析、serial_raw.jsonl 解碼與比對、EMG／IMU 時間差（非硬體同步）
+  video.mjs     純邏輯：姿勢標註、驗證狀態機（none／unmapped／descriptive；can_claim_validated 恆為 false）、與警示的描述性重疊
+  figures.mjs   純邏輯：以 charts-svg 產生圖表節點樹；所有時間序列共用 xMax 與左右邊界（時間軸對齊）
+  main.mjs      頁面控制（DOM）：匯入、日期／時間選單、參數、游標與追溯面板、原始表格、跨實驗表、影片、匯出
+  index.html    頁面；CSP 與回放頁相同（media-src 'self' blob:）
+app/styles/validation.css
+scripts/make-validation-fixtures.mjs     合成 ZIP（含 emg／imu_serial_raw.jsonl）；--check 驗證可重現
+scripts/check-validation-consistency.mjs 網頁模組 vs CLI 結果逐格比對（報告只寫入私有資料夾）
+app/data/synthetic/validation/           SYNTHETIC_validation_demo_v0.3.1.zip、manifest.json
+```
+- 沒有第二套警示計算：頁面的 V0.1 與自訂結果都由 `sandbox.evaluateSandbox` 取得（預設參數與 `rules.mjs` 逐項相同，單元測試核對）。
+- 純邏輯模組不碰 DOM／fetch；靜態測試強制檢查，並禁止 `innerHTML`／`eval`／Web Storage／IndexedDB。
+

@@ -64,5 +64,8 @@ export const TOOLS = Object.freeze([
   { id: 'replay', slug: 'replay/index.html', short: '歷史數據回放與警示分析', en: 'Historical Replay & Warning Analysis', status: 'available', version: 'V0.2',
     purpose: '匯入歷史實驗 ZIP，依日期與測量回放 EMG 與 IMU 時序，顯示每次划船的動作區段，並以 LiftSync Warning Rules V0.1（Roll ±20° 持續 0.3 s；EMG active 對 rest P95）標出警示時間；點選警示即可跳轉，影片可人工設定偏移後並排播放。',
     output: '各次測量警示統計 CSV／JSON、三張分析圖 SVG、資料品質與限制報告。同步狀態一律標示為人工設定、未驗證。' },
+  { id: 'validation', slug: 'validation/index.html', short: '歷史實驗數據驗證', en: 'Historical Data Validation', status: 'available', version: 'V0.3.1',
+    purpose: '把每個警示還原成實際量測數值：原始 Pitch／Roll、baseline 修正後的相對 Roll、超標區間（正式警示與暫態分開標示）、EMG RMS 動作 vs 休息的統計；可調角度門檻與持續時間即時重算，並點選任一時間點追溯到原始檔案名稱、列號與 serial_raw 封包。',
+    output: '六次實驗並排比較（V0.1 與自訂參數並列）CSV／JSON／SVG、影片人工標註 CSV。沒有人工標註或可靠時間對應時，姿勢解讀一律標示「未驗證」。' },
 ]);
 export const PHASE_ROADMAP = Object.freeze({ 'v0.1': '01、03 教學入口＋研究工具（檢查站、分析頁）', 'v0.2': '02、04、05 模擬器', 'v0.3': '06、07、08 真實資料', 'v0.4': '09 門檻', 'v0.5': '10 模型比較', 'v1.0': '研究版本整理' });

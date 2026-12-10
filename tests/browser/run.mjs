@@ -35,7 +35,7 @@ function listen(base) {
   return new Promise(res => { const s = createServer({ root: APP, base }); s.listen(0, '127.0.0.1', () => res({ s, origin: `http://127.0.0.1:${s.address().port}` })); });
 }
 const PAGES = [['home', 'index.html'], ['emg', 'modules/01-emg-basics/index.html'], ['imu', 'modules/03-imu-basics/index.html'], ['pending', 'modules/pending.html?id=02'], ['partial', 'modules/pending.html?id=07'],
-  ['inspector', 'research/inspector/index.html'], ['analysis', 'research/analysis/index.html'], ['replay', 'replay/index.html']];
+  ['inspector', 'research/inspector/index.html'], ['analysis', 'research/analysis/index.html'], ['replay', 'replay/index.html'], ['validation', 'validation/index.html']];
 const VIEWPORTS = [360, 390, 768, 1440];
 
 async function newPage(browser, w = 1440, h = 900, opts = {}) {
@@ -43,7 +43,7 @@ async function newPage(browser, w = 1440, h = 900, opts = {}) {
   const page = await ctx.newPage(); page.problems = []; page.requests = [];
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) page.problems.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => page.problems.push('pageerror: ' + e.message));
-  page.on('requestfailed', r => page.problems.push('requestfailed: ' + r.url()));
+  page.on('requestfailed', r => { if (r.url().startsWith('blob:') && /ABORTED/.test(r.failure()?.errorText ?? '')) return; /* 卸載／換片時瀏覽器中止進行中的媒體請求是正常行為 */ page.problems.push('requestfailed: ' + r.url()); });
   page.on('response', r => { if (r.status() >= 400) page.problems.push(`http ${r.status()}: ${r.url()}`); });
   page.on('request', r => page.requests.push(r.url()));
   return page;
@@ -56,17 +56,209 @@ async function statIs(page, key, value, msg = '') {
 }
 async function download(page, clickSel) { const [d] = await Promise.all([page.waitForEvent('download'), page.click(clickSel)]); return { name: d.suggestedFilename(), text: readFileSync(await d.path(), 'utf8') }; }
 
+
+async function validationChecks(U, origin, base, browser) {
+  const { tmpdir } = await import('node:os'); const { mkdtempSync, existsSync } = await import('node:fs'); const { execFileSync } = await import('node:child_process');
+  const tmp = mkdtempSync(resolve(tmpdir(), 'validation-test-'));
+  const ready = async page => { await page.goto(U('validation/index.html')); await page.click('#v-demo'); await page.waitForFunction(() => /找到 8 次測量/.test(document.querySelector('#v-status').textContent), null, { timeout: 40000 }); await page.waitForSelector('#fig-rel svg'); };
+  const vst = page => page.waitForFunction(() => document.querySelector('#fig-rel svg') !== null);
+  const choose = async (page, date, time) => { await page.selectOption('#v-date', date); const v = await page.$$eval('#v-run option', (o, t) => o.find(x => x.textContent.startsWith(t))?.value, time); await page.selectOption('#v-run', v); await page.waitForTimeout(250); };
+  const metric = (page, id) => page.locator(`#${id} .v`).innerText();
+  const clickFig = async (page, id, frac) => { const svg = page.locator(`#${id} svg`); await svg.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const bb = await svg.boundingBox(); const plot = (await svg.getAttribute('data-plot')).split(',').map(Number); const vb = (await svg.getAttribute('viewBox')).split(' ').map(Number);
+    const x = bb.x + ((plot[0] + frac * plot[2]) / vb[2]) * bb.width, y = bb.y + ((plot[1] + plot[3] / 2) / vb[3]) * bb.height; await page.mouse.click(x, y); await page.waitForTimeout(250); };
+
+  await check('驗證頁：載入合成示範 → 8 次測量；日期／時間選單切換（不重新匯入）；隱私與限制聲明；規則版本標示', async () => {
+    const page = await newPage(browser); await ready(page);
+    ok((await page.locator('h1').innerText()).includes('歷史實驗數據驗證'), 'h1'); ok((await page.locator('.lead').innerText()).includes('讓每個警示都能回溯到實際量測數值'), '核心目標');
+    const notices = await page.locator('.notice').allInnerTexts(); ok(notices.some(t => t.includes('不上傳') && t.includes('不保存')), '隱私聲明'); ok(notices.some(t => t.includes('不代表肌肉沒有出力') && t.includes('不是人體後仰角度') && t.includes('不計算準確率')), '限制聲明');
+    eq(await page.$$eval('#v-date option', o => o.length), 4, '日期'); eq((await page.locator('#v-tags, #tags').first().innerText()).includes('LiftSync Warning Rules V0.1'), true, '規則版本');
+    const figs = await page.$$eval('figure.vfig svg', e => e.map(x => x.dataset.kind)); ok(figs.filter(k => k === 'timeseries').length >= 6 && figs.filter(k => k === 'boxplot').length >= 3 && figs.includes('bars'), `圖表種類 ${figs}`);
+    const reqs = page.requests.length;
+    await choose(page, '2026-11-21', '09:10'); eq(await metric(page, 'm-alerts'), '1'); eq(await metric(page, 'm-transient'), '1'); eq(await metric(page, 'm-alert-time'), '1.30'); eq(await metric(page, 'm-strokes'), '1/5');
+    await choose(page, '2026-11-21', '09:00'); eq(await metric(page, 'm-alerts'), '0');
+    await choose(page, '2026-11-22', '10:00'); eq(await metric(page, 'm-alerts'), '2'); eq(await metric(page, 'm-emg-weak'), '1/5');
+    ok(page.requests.slice(reqs).every(u => !/\.zip$/.test(u)), '切換實驗不重新載入 ZIP');
+    ok((await page.locator('#v-badges').innerText()).includes('SYNTHETIC'), '合成標示');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：IMU 圖表——原始 Pitch／Roll、相對 Roll、上下界、紅色超標區間；正式警示（實線框）與暫態（虛線框）分開；箱型圖', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-21', '09:10');
+    const titles = await page.$$eval('figure.vfig svg title', e => e.map(x => x.textContent)); for (const k of ['原始 Pitch', '原始 Roll', '相對 Roll', 'Pitch／Roll 分佈', '相對 Roll 分佈']) ok(titles.some(t => t.includes(k)), `缺圖：${k}`);
+    const rel = await page.locator('#fig-rel svg').innerHTML(); ok(rel.includes('上界 +20°') && rel.includes('下界 −20°'), '上下界'); ok(/stroke-dasharray="3 2"/.test(rel), '暫態虛線框'); ok(rel.includes('E1 警示'), '正式警示標記');
+    const roll = await page.locator('#fig-roll svg').innerHTML(); ok(roll.includes('baseline') && roll.includes('上界') && roll.includes('下界'), 'Roll 圖 baseline 與界線');
+    const rows = await page.$$eval('#v-episodes tbody tr', r => r.map(x => [x.dataset.state, x.textContent])); ok(rows.some(r => r[0] === 'triggered' && r[1].includes('正式警示')) && rows.some(r => r[0] === 'transient' && r[1].includes('暫態超標')), `超標區間清單 ${JSON.stringify(rows).slice(0, 200)}`);
+    eq(await page.$$eval('#v-imu-strokes tbody tr', r => r.length), 5, '逐次最大相對 Roll');
+    // 所有時間序列的繪圖區左／寬／xMax 相同 → x 軸對齊
+    const plots = await page.$$eval('figure.vfig svg[data-plot]', e => e.map(x => x.dataset.plot.split(',').filter((_, i) => [0, 2, 4].includes(i)).join(','))); ok(plots.length >= 5 && new Set(plots).size === 1, `共用時間軸 ${[...new Set(plots)]}`);
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：角度門檻 5–40°、持續時間 0.1–1.0 s 即時重算；超出範圍被拒絕；還原 V0.1', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-21', '09:10');
+    ok((await page.textContent('#v-rules-note')).includes('V0.1 原始規則'), '預設');
+    await page.fill('#v-th', '10'); await page.waitForTimeout(200); const a10 = Number(await metric(page, 'm-alerts')); ok((await page.textContent('#v-rules-note')).includes('實驗規則（非 V0.1）'), '標示實驗規則');
+    ok(await page.locator('#m-ratio .v').innerText() !== '0.0%', '超標時間占比'); ok((await page.locator('#m-alerts .c').innerText()).includes('V0.1：1'), 'V0.1 並列');
+    await page.fill('#v-th', '41'); eq(await page.getAttribute('#v-th', 'aria-invalid'), 'true', '41° 被拒'); eq(await page.getAttribute('#v-rules-note', 'role'), 'status'); ok((await page.textContent('#v-rules-note')).includes('10°'), '無效輸入不改變參數');
+    await page.fill('#v-th', '4'); eq(await page.getAttribute('#v-th', 'aria-invalid'), 'true', '4° 被拒');
+    await page.fill('#v-dur', '1.1'); eq(await page.getAttribute('#v-dur', 'aria-invalid'), 'true'); await page.fill('#v-dur', '0.05'); eq(await page.getAttribute('#v-dur', 'aria-invalid'), 'true');
+    await page.fill('#v-th', '20'); await page.fill('#v-dur', '1'); await page.waitForTimeout(200); eq(await metric(page, 'm-alerts'), '1', '1.0 s 時 1.3 s 的警示仍成立');
+    await page.fill('#v-th', '5'); await page.fill('#v-dur', '0.1'); await page.waitForTimeout(250); const a5 = Number(await metric(page, 'm-alerts')); ok(a5 >= a10 && a5 >= 1, `5°/0.1 s 警示不少於 10°：${a5} vs ${a10}`);
+    await page.fill('#v-th', '40'); await page.waitForTimeout(200); ok(Number(await metric(page, 'm-alerts')) <= a5, '門檻升高警示不增');
+    await page.evaluate(() => { const r = document.querySelector('#v-th-range'); r.value = '15'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(200); eq(await page.inputValue('#v-th'), '15', '滑桿同步數字框'); ok((await page.textContent('#fig-rel title')).includes('±15°'), '圖表標題隨門檻更新');
+    await page.selectOption('#v-pct', '50'); await page.fill('#v-head', '1'); await page.fill('#v-tail', '0.5'); await page.waitForTimeout(250); ok((await page.textContent('#v-rules-note')).includes('休息 P50') && (await page.textContent('#v-rules-note')).includes('開頭 1 s'), '百分位與轉場排除');
+    await page.fill('#v-head', '2.5'); eq(await page.getAttribute('#v-head', 'aria-invalid'), 'true', '轉場排除超出範圍');
+    await page.click('#v-reset'); await page.waitForTimeout(250); eq(await page.inputValue('#v-th'), '20'); eq(await page.inputValue('#v-dur'), '0.3'); eq(await page.inputValue('#v-pct'), '95'); ok((await page.textContent('#v-rules-note')).includes('V0.1 原始規則'), '還原'); eq(await metric(page, 'm-alerts'), '1');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：EMG 圖表與統計——RMS／MAV／emg_adc、動作 vs 休息箱型圖、逐次統計表、P50–P95 與轉場排除；判讀依據不說「沒有出力」', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    const titles = await page.$$eval('figure.vfig svg title', e => e.map(x => x.textContent)); for (const k of ['emg_adc', 'EMG RMS', 'EMG MAV', '動作 vs 休息']) ok(titles.some(t => t.includes(k)), `缺圖：${k}`);
+    eq(await page.$$eval('#v-emg-table tbody tr', r => r.length), 5); ok((await page.locator('#v-emg-table thead').innerText()).includes('休息 P95'), '表頭隨百分位');
+    const weak = page.locator('#v-emg-basis li[data-state=weak]'); eq(await weak.count(), 1); const wt = await weak.innerText(); ok(wt.includes('≤') && wt.includes('不代表肌肉沒有出力') && wt.includes('EMG 活動差異不明顯'), wt);
+    const all = await page.locator('#v-emg-basis').innerText(); ok(!/沒有力量|無力|肌肉不用力/.test(all), '不推論肌肉狀態');
+    const clear95 = await page.$$eval('#v-emg-table tbody tr', r => r.map(x => x.children[1].textContent));
+    await page.selectOption('#v-pct', '50'); await page.waitForTimeout(250); ok((await page.locator('#v-emg-table thead').innerText()).includes('休息 P50'), 'P50'); ok((await page.locator('#fig-rms title').textContent()).includes('P50'), '圖標題');
+    const clear50 = await page.$$eval('#v-emg-table tbody tr', r => r.map(x => x.children[1].textContent)); ok(clear50.filter(x => x === '差異不明顯').length <= clear95.filter(x => x === '差異不明顯').length, '參考百分位降低，差異不明顯不增加');
+    await page.fill('#v-head', '1'); await page.waitForTimeout(250); const n1 = await page.$$eval('#v-emg-table tbody tr', r => r.map(x => Number(x.children[5].textContent))); await page.fill('#v-head', '0'); await page.waitForTimeout(250); const n0 = await page.$$eval('#v-emg-table tbody tr', r => r.map(x => Number(x.children[5].textContent))); ok(n1.every((n, i) => n < n0[i]), '排除轉場後休息樣本數減少');
+    await choose(page, '2026-11-23', '09:10'); await page.waitForTimeout(200); noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：資料不足的實驗（缺 RMS／缺 IMU）明確標示，不顯示成「正常」', async () => {
+    const page = await newPage(browser); await ready(page);
+    const opts = await page.$$eval('#v-run option', o => o.map(x => [x.value, x.textContent]));
+    let sawNoRms = false, sawNoImu = false;
+    for (const date of ['2026-11-23']) { await page.selectOption('#v-date', date); const ids = await page.$$eval('#v-run option', o => o.map(x => x.value));
+      for (const id of ids) { await page.selectOption('#v-run', id); await page.waitForTimeout(200); const b = await page.locator('#v-badges').innerText(); const note = await page.locator('#v-emg-summary').innerText();
+        if (/EMG 資料不可用/.test(note)) { sawNoRms = true; ok((await metric(page, 'm-emg-weak')) === '資料不足', 'EMG 不可用 → 資料不足'); }
+        if ((await metric(page, 'm-alerts')) === '資料不足') { sawNoImu = true; ok((await page.textContent('#v-metrics-note')).includes('不判定為無警示'), 'IMU 資料不足不判為無警示'); } } }
+    ok(sawNoRms && sawNoImu, `應各有一筆缺 RMS 與缺 IMU（${opts.length} 筆）`); noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：點選時間序列圖 → 追溯到原始檔案名稱、列號、原始時間戳、Pitch／Roll、baseline、相對角度、RMS、區間與判定依據；時間差標示非硬體同步', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-21', '09:10');
+    // 33.5–34.8 s 是 +20° 以上的正式警示；點在 rel 圖約 46% 處
+    await clickFig(page, 'fig-rel', 34.2 / (await page.locator('#fig-rel svg').getAttribute('data-plot')).split(',').map(Number)[4]);
+    const t = Number(await page.inputValue('#v-t')); ok(Math.abs(t - 34.2) < 1.2, `點擊後 t=${t}`);
+    const tr = await page.locator('#v-trace').innerText(); ok(tr.includes('emg_features.csv') && tr.includes('imu_raw.csv'), '原始檔名');
+    ok(/^\d+$/.test(await page.textContent('#tr-emg-line')) && /^\d+$/.test(await page.textContent('#tr-imu-line')), '列號');
+    await page.waitForFunction(() => /device_ms|time|t =/.test(document.querySelector('#tr-emg-raw').textContent)); ok(/device_ms = \d+/.test(await page.textContent('#tr-emg-raw')) && (await page.textContent('#tr-emg-raw')).includes('host_rx_monotonic_ms'), `EMG 原始時間戳 ${await page.textContent('#tr-emg-raw')}`);
+    ok((await page.textContent('#tr-imu-raw')).includes('沒有可辨識的時間欄') || (await page.textContent('#tr-imu-raw')).includes('='), 'IMU 原始時間戳欄');
+    const roll = Number(await page.textContent('#tr-roll')), base = Number(await page.textContent('#tr-base')), rel = Number(await page.textContent('#tr-rel')); ok(Math.abs(rel - (roll - base)) < 0.02, `相對角度 ${rel} ≈ ${roll} − ${base}`);
+    ok(Number.isFinite(Number(await page.textContent('#tr-pitch'))) && Number.isFinite(Number(await page.textContent('#tr-rms'))), 'Pitch／RMS');
+    ok((await page.textContent('#tr-phase')).includes('第'), '所屬區間');
+    const j = await page.locator('#tr-judge').innerText(); ok(j.includes('relative Roll = Roll − baseline') && j.includes('正式警示') && j.includes('Warning Rules V0.1'), j.slice(0, 200)); eq(await page.locator('#tr-judge li[data-rule=IMU][data-state=triggered]').count(), 1);
+    ok((await page.textContent('#tr-offset')).includes('不是硬體同步'), '時間差說明'); ok((await page.textContent('#tr-offset')).includes('ms'), '時間差數值');
+    const cursors = await page.$$eval('.v-cursor', l => l.map(x => Number(x.getAttribute('x1')).toFixed(1))); ok(cursors.length >= 5 && new Set(cursors).size === 1, `游標同步 ${cursors}`);
+    // 自訂參數不同 → 另列自訂判定
+    await page.fill('#v-th', '10'); await page.waitForTimeout(250); ok((await page.locator('#tr-judge').innerText()).includes('自訂參數（10°'), '自訂判定並列');
+    // 點在 EMG 圖也會移動同一個時間
+    await clickFig(page, 'fig-rms', 0.85); const t2 = Number(await page.inputValue('#v-t')); ok(Math.abs(t2 - t) > 1, 'RMS 圖點擊改變共用時間');
+    // 步進與超標跳轉
+    await page.click('#v-prev-ep'); await page.waitForTimeout(100); ok(Number(await page.inputValue('#v-t')) < t2, '上一個超標區間'); await page.fill('#v-t', '0'); await page.dispatchEvent('#v-t', 'change'); await page.click('#v-next-ep'); await page.waitForTimeout(150); ok(Number(await page.inputValue('#v-t')) > 30, '下一個超標區間'); await page.click('#v-next'); await page.click('#v-prev');
+    // 區間清單「定位」
+    await page.locator('#v-episodes tbody tr[data-state=triggered] button').first().click(); await page.waitForTimeout(150); ok(Math.abs(Number(await page.inputValue('#v-t')) - 33.5) < 0.2, '定位到警示起點');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：展開原始 CSV 表格（目標列標示；無表頭舊格式依序命名）；serial_raw.jsonl 封包檢視（依 seq 對應、與 CSV 比對）；沒有 jsonl 時明說', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-24', '11:30'); await page.waitForTimeout(300);
+    await clickFig(page, 'fig-rel', 0.3); await page.waitForFunction(() => /^\d+$/.test(document.querySelector('#tr-emg-seq').textContent));
+    const line = await page.textContent('#tr-emg-line'), seq = await page.textContent('#tr-emg-seq');
+    await page.click('#raw-emg > summary'); await page.waitForSelector('#raw-emg tr[data-target="true"]'); const hit = await page.locator('#raw-emg tr[data-target="true"] td').first().innerText(); eq(hit, line, '目標列的行號'); ok((await page.locator('#raw-emg').innerText()).includes('emg_features.csv'), '檔名');
+    await page.click('#ser-emg > summary'); await page.waitForSelector('#ser-emg-check'); const chk = await page.textContent('#ser-emg-check'); ok(chk.includes('✓') && !chk.includes('✗'), chk); const hits = await page.$$eval('#ser-emg tr[data-hit="true"]', r => r.map(x => x.textContent)); ok(hits.length === 2 && hits.some(x => x.includes('D')) && hits.some(x => x.includes('F')) && hits.every(x => x.includes(seq)), `D／F 封包 ${hits}`);
+    await page.click('#ser-imu > summary'); await page.waitForSelector('#ser-imu-check'); const c2 = await page.textContent('#ser-imu-check'); ok(c2.includes('relative_roll_deg ✓'), c2); ok((await page.locator('#ser-imu').innerText()).includes('意義未確認'), '未知封包欄位不亂命名');
+    // 往下一個樣本：表格與封包跟著更新
+    await page.click('#v-next'); await page.waitForTimeout(500); ok((await page.textContent('#tr-imu-seq')) !== '—', '步進後 seq 更新');
+    await choose(page, '2026-11-21', '09:10'); await page.waitForTimeout(300); await clickFig(page, 'fig-rel', 0.5);
+    await page.click('#raw-imu > summary'); await page.waitForSelector('#raw-imu tr[data-target="true"]'); ok((await page.locator('#raw-imu').innerText()).includes('沒有表頭'), '無表頭舊格式說明');
+    if (!(await page.$eval('#ser-emg', d => d.open))) await page.click('#ser-emg > summary'); await page.waitForTimeout(400); ok((await page.locator('#ser-emg .raw-body').innerText()).includes('沒有 emg_serial_raw.jsonl'), '沒有 jsonl 時明說');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：六次（此處八次）實驗並排比較——V0.1 與自訂並列、改自訂參數時 V0.1 欄不變；CSV／JSON／SVG 匯出（合成檔名前綴、不含準確率宣稱）', async () => {
+    const page = await newPage(browser); await ready(page);
+    eq(await page.$$eval('#v-cross-table tbody tr', r => r.length), 8); const head = await page.locator('#v-cross-table thead').innerText(); for (const k of ['IMU 警示數', '警示時間', '最大 |相對 Roll|', '動作 RMS 中位數', '休息 RMS', 'EMG 不明顯次數', '資料品質', 'V0.1', '自訂']) ok(head.includes(k), `表頭缺 ${k}`);
+    const before = await page.$$eval('#v-cross-table td[data-k=v01_alerts]', c => c.map(x => x.textContent)); await page.fill('#v-th', '5'); await page.fill('#v-dur', '0.1'); await page.waitForTimeout(400);
+    const afterV = await page.$$eval('#v-cross-table td[data-k=v01_alerts]', c => c.map(x => x.textContent)); const afterC = await page.$$eval('#v-cross-table td[data-k=custom_alerts]', c => c.map(x => x.textContent)); eq(afterV.join(), before.join(), 'V0.1 欄不隨自訂參數改變'); ok(afterC.join() !== afterV.join(), '自訂欄改變');
+    ok((await page.locator('#v-cross-table caption').innerText()).includes('5°／0.1 s'), '標題標示自訂參數');
+    const csv = await download(page, '#cross-csv'); ok(csv.name.startsWith('SYNTHETIC_validation_cross_') && csv.name.endsWith('.csv'), csv.name); const lines = csv.text.replace(/^﻿/, '').trim().split(/\r?\n/); eq(lines.length, 9, '8 次實驗 + 表頭'); ok(lines[0].includes('v01_imu_alerts') && lines[0].includes('custom_imu_alerts') && lines[0].includes('rest_rms_p95') && lines[0].includes('quality_status'), lines[0].slice(0, 120));
+    const js = await download(page, '#cross-json'); const j = JSON.parse(js.text); eq(j.schema, 'liftsync-historical-validation-v0.3.1'); eq(j.experiments.length, 8); eq(j.custom_params.roll_threshold_deg, 5); eq(j.v01_params.roll_threshold_deg, 20); ok(j.notes_zh.some(n => n.includes('準確率')), '附帶限制');
+    const sv = await download(page, '#cross-svg'); ok(sv.name.endsWith('.svg') && sv.text.startsWith('<svg') && sv.text.includes('不是準確率'), 'SVG');
+    const fg = await download(page, '#fig-rel [data-export]'); ok(fg.name.startsWith('SYNTHETIC_validation_rel_') && fg.text.includes('上界 +5°'), fg.name);
+    for (const t of [csv.text, js.text, sv.text]) ok(!/sensitivity_pct|specificity|\baccuracy\b|最佳門檻|最好的門檻/i.test(t), '匯出不含準確率／最佳門檻宣稱');
+    await page.locator('#v-cross-table tbody tr').nth(2).locator('button').click(); await page.waitForTimeout(300); ok((await page.inputValue('#v-run')).length > 0 && (await page.inputValue('#v-date')) === '2026-11-22', '從並排表點「檢視」切換實驗');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：影片標註——沒有標註／沒有已確認的時間對應時一律「未驗證」；有標註與錨點並確認後只提供描述性重疊（不宣稱已驗證）', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-21', '09:10');
+    const lv = () => page.getAttribute('#vid-valid', 'data-level'); eq(await lv(), 'none'); ok((await page.textContent('#vid-valid')).includes('未驗證'), '無標註');
+    await page.fill('#v-t', '33'); await page.dispatchEvent('#v-t', 'change'); await page.click('#ann-start'); await page.fill('#v-t', '35'); await page.dispatchEvent('#v-t', 'change'); await page.selectOption('#ann-label', '軀幹擺動偏差'); await page.fill('#ann-note', '測試'); await page.click('#ann-end');
+    eq(await page.locator('#ann-list tbody tr').count(), 1); eq(await lv(), 'unmapped'); ok((await page.textContent('#vid-valid')).includes('未驗證') && !(await page.textContent('#vid-valid')).includes('描述性'), '有標註但沒有時間對應');
+    eq(await page.locator('#ann-compare table').count(), 0, '未確認前不顯示重疊比對');
+    await page.fill('#vid-offset', '2'); await page.dispatchEvent('#vid-offset', 'change'); ok((await page.textContent('#vid-sync')).includes('人工設定偏移') && (await page.textContent('#vid-sync')).includes('未驗證'), '手動偏移標示未驗證'); await page.check('#vid-confirm'); eq(await lv(), 'unmapped', '只有手動偏移，即使勾選也不算可靠對應');
+    // 錨點需要影片；沒有 ffmpeg 時以單元測試覆蓋
+    let vpath = resolve(tmp, 'v.webm');
+    try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=80:size=160x90:rate=10', '-c:v', 'libvpx', '-b:v', '60k', '-g', '10', vpath]); } catch { vpath = null; }
+    if (!vpath || !existsSync(vpath)) { noProblems(page); await page.context().close(); return { skipped: '沒有 ffmpeg／libvpx：略過影片播放與錨點部分（狀態機已由單元測試覆蓋）' }; }
+    await page.setInputFiles('#vid-file', vpath); await page.waitForFunction(() => document.querySelector('#vid').readyState >= 1 && document.querySelector('#vid-msg').hidden !== undefined);
+    await page.fill('#v-t', '34'); await page.dispatchEvent('#v-t', 'change'); await page.evaluate(() => { document.querySelector('#vid').currentTime = 36; }); await page.waitForTimeout(300); await page.click('#vid-anchor');
+    ok((await page.textContent('#vid-sync')).includes('單一錨點校正') && (await page.textContent('#vid-sync')).includes('未驗證'), '錨點仍標示未驗證'); eq(await lv(), 'unmapped', '錨點但尚未確認'); eq(await page.isChecked('#vid-confirm'), false, '改變對應後確認被清除');
+    await page.check('#vid-confirm'); eq(await lv(), 'descriptive'); const vt = await page.textContent('#vid-valid'); ok(vt.includes('不等於姿勢解讀已驗證') && vt.includes('不能據此計算準確率'), vt);
+    const cmp = await page.locator('#ann-compare').innerText(); ok(cmp.includes('描述性重疊') && cmp.includes('E1'), cmp.slice(0, 160)); ok(!/準確率\s*[:：=]|靈敏度\s*[:：=]|特異度\s*[:：=]/.test(await page.locator('#vid-vid, #vid-valid, #ann-compare').allInnerTexts().then(a => a.join(''))), '不輸出準確率');
+    await page.fill('#v-t', '20'); await page.dispatchEvent('#v-t', 'change'); await page.waitForTimeout(400); const v1 = await page.$eval('#vid', v => v.currentTime); ok(Math.abs(v1 - 22) < 0.5, `影片時間 = 資料時間 + 2（${v1}）`);
+    const ac = await download(page, '#ann-csv'); ok(ac.name.startsWith('SYNTHETIC_annotations_') && ac.text.includes('軀幹擺動偏差') && ac.text.includes('anchor_1') && ac.text.includes('true'), ac.text.slice(0, 200));
+    await page.selectOption('#v-run', { index: 0 }); await page.waitForTimeout(300); eq(await page.locator('#vid-msg').isVisible(), true, '換實驗後影片被卸載'); eq(await lv(), 'none', '換實驗後沒有標註');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('驗證頁：手機（390 px）與桌面——無橫向溢出、控制項可用、圖表不超出版面、觸控目標 ≥ 40 px', async () => {
+    const issues = [];
+    for (const [w, hgt] of [[390, 844], [360, 740], [768, 900], [1440, 900]]) {
+      const page = await newPage(browser, w, hgt); await ready(page); await choose(page, '2026-11-24', '11:30'); await page.waitForTimeout(300);
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, over: [...document.querySelectorAll('figure.vfig svg')].filter(s => s.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length }));
+      if (m.sw > m.cw) issues.push(`${w}: scrollWidth ${m.sw} > ${m.cw}`); if (m.over) issues.push(`${w}: ${m.over} 張圖超出版面`);
+      const small = await page.evaluate(() => [...document.querySelectorAll('#v-body button, #v-body select, #v-body input:not([type=checkbox]):not([type=file]), #v-body summary')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40 && !e.closest('.fig-actions') && !e.closest('table'); }).map(e => (e.id || e.textContent.trim().slice(0, 12))));
+      if (small.length) issues.push(`${w}: 觸控目標過小 ${small.slice(0, 4)}`);
+      // 手機也能操作：點圖、展開、改參數
+      await clickFig(page, 'fig-rel', 0.5); if (!(await page.inputValue('#v-t')) || Number(await page.inputValue('#v-t')) < 1) issues.push(`${w}: 點圖沒有移動時間`);
+      await page.fill('#v-th', '12'); await page.waitForTimeout(250); if (!(await page.textContent('#v-rules-note')).includes('12°')) issues.push(`${w}: 參數沒有生效`);
+      const sticky = await page.$eval('#v-scrubbar', e => getComputedStyle(e).position); if (w <= 720 && sticky !== 'static') issues.push(`${w}: 手機版時間軸列不應 sticky`);
+      for (const k of ['v-body']) await page.locator('#cross-h').scrollIntoViewIfNeeded();
+      const tw = await page.$eval('#v-cross-table .table-wrap', e => ({ sw: e.scrollWidth, cw: e.clientWidth })); if (w <= 768 && tw.sw <= tw.cw) issues.push(`${w}: 並排表應可橫向捲動`);
+      await page.screenshot({ path: resolve(SHOTS, `validation-${w}.png`), fullPage: false });
+      noProblems(page); await page.context().close();
+    }
+    eq(issues.join('; '), '', '驗證頁響應式問題');
+  });
+
+  await check('驗證頁：匯入真實格式防呆——壞檔、非 ZIP、清除全部；錯誤不影響頁面', async () => {
+    const page = await newPage(browser); await page.goto(U('validation/index.html'));
+    await page.setInputFiles('#v-file', [{ name: 'fake.zip', mimeType: 'application/zip', buffer: Buffer.from('this is not a zip file') }]); await page.waitForFunction(() => /匯入失敗/.test(document.querySelector('#v-status').textContent));
+    eq(await page.locator('#v-body').isVisible(), false);
+    await page.setInputFiles('#v-file', [{ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.from('not,a\nvalid\n') }]); await page.waitForFunction(() => /沒有可解析|沒有找到/.test(document.querySelector('#v-status').textContent));
+    await page.click('#v-demo'); await page.waitForFunction(() => /找到 8 次/.test(document.querySelector('#v-status').textContent), null, { timeout: 40000 }); await page.click('#v-clear'); eq(await page.locator('#v-body').isVisible(), false); ok((await page.textContent('#v-status')).includes('已清除'), '清除');
+    // 真實 ZIP 內常見的 cnn_predictions.json 不是量測檔：略過並說明，不當成錯誤
+    await page.setInputFiles('#v-file', [{ name: 'demo.zip', mimeType: 'application/zip', buffer: readFileSync(resolve(APP, 'data/synthetic/validation/SYNTHETIC_validation_demo_v0.3.1.zip')) }, { name: 'cnn_predictions.json', mimeType: 'application/json', buffer: Buffer.from('{"predictions":[]}') }]);
+    await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#v-status').textContent), null, { timeout: 40000 });
+    ok((await page.textContent('#v-skipped')).includes('cnn_predictions.json'), '略過說明'); eq(await page.locator('#v-archive .notice.danger').count(), 0, '不列為錯誤'); ok(!(await page.textContent('#v-status')).includes('無法解析'), '狀態列不報錯');
+    noProblems(page); await page.context().close();
+  });
+}
+
 async function suite(label, origin, base, browser) {
   currentSuite = label;
   const U = p => origin + base + p;
   console.log(`\n## ${label}  ${U('')}`);
 
-  await check('首頁：標題、版本、3 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
+  await check('首頁：標題、版本、4 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.3.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
-    eq(await page.locator('.card[data-tool]').count(), 3, '研究工具卡片'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.3.1'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    eq(await page.locator('.card[data-tool]').count(), 4, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '第四入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
     eq(await page.locator('.card[data-module][data-status=partial]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '06,07,08');
@@ -74,9 +266,9 @@ async function suite(label, origin, base, browser) {
     noProblems(page); await page.context().close();
   });
 
-  await check('導覽：選單列出首頁 + 3 研究工具 + 10 模組；每個模組可開啟、可返回首頁', async () => {
+  await check('導覽：選單列出首頁 + 4 研究工具 + 10 模組；每個模組可開啟、可返回首頁', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
-    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 14, '選單連結'); eq(await page.locator('.menu .panel a[data-tool]').count(), 3, '研究工具連結');
+    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 15, '選單連結'); eq(await page.locator('.menu .panel a[data-tool]').count(), 4, '研究工具連結');
     for (let i = 1; i <= 10; i++) {
       const id = String(i).padStart(2, '0');
       await page.goto(U('')); await page.waitForSelector('.card'); await page.click(`.card[data-module="${id}"] h3 a`);
@@ -260,6 +452,7 @@ async function suite(label, origin, base, browser) {
   });
   await researchChecks(U, browser);
   await replayChecks(U, origin, base, browser);
+  await validationChecks(U, origin, base, browser);
 }
 
 

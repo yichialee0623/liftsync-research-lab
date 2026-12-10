@@ -95,14 +95,15 @@ export function boxplot({ title, desc, groups, yLabel, hLines = [], theme = 'lig
 export function timeSeries({ title, desc, series, bands = [], hLines = [], marks = [], xLabel = '資料時間（s）', yLabel, yDomain, xMax, theme = 'light', width = 820, height = 300, note = null }) {
   const th = THEMES[theme];
   const L = 58, R = 16, T = 38, iw = width - L - R;
-  const perRow = Math.max(1, Math.floor(iw / 125)), legRows = Math.ceil(series.length / perRow);
+  const legend = series.filter(s => s.legend !== false);
+  const perRow = Math.max(1, Math.floor(iw / 125)), legRows = Math.ceil(legend.length / perRow);
   const B = 50 + legRows * 16 + (note ? 16 : 0), ih = height - T - B;
   const all = series.flatMap(s => s.ys.filter(Number.isFinite));
   const lo = yDomain?.[0] ?? Math.min(0, ...all), hi = yDomain?.[1] ?? Math.max(1, ...all) * 1.08;
   const xm = Number.isFinite(xMax) && xMax > 0 ? xMax : Math.max(1, ...series.flatMap(s => s.xs.filter(Number.isFinite)));
   const X = v => L + (v / xm) * iw, Y = v => T + ih - ((v - lo) / (hi - lo || 1)) * ih;
   const body = [text(width / 2, 20, title, { anchor: 'middle', size: 14, weight: 700, fill: th.fg }), text(14, T + ih / 2, yLabel, { anchor: 'middle', fill: th.muted, rotate: -90 }), text(L + iw / 2, height - B + 34, xLabel, { anchor: 'middle', fill: th.muted })];
-  for (const b of bands) body.push(n('rect', { x: X(b.x0), y: T, width: Math.max(1.5, X(b.x1) - X(b.x0)), height: ih, fill: b.color, opacity: b.opacity ?? 0.15 }));
+  for (const b of bands) body.push(n('rect', { x: X(b.x0), y: T, width: Math.max(1.5, X(b.x1) - X(b.x0)), height: ih, fill: b.color, opacity: b.opacity ?? 0.15, stroke: b.stroke ?? null, 'stroke-width': b.stroke ? 1.2 : null, 'stroke-dasharray': b.dash ?? null }));
   for (const t of niceTicks(lo, hi)) body.push(n('line', { x1: L, x2: L + iw, y1: Y(t), y2: Y(t), stroke: th.grid }), text(L - 6, Y(t) + 4, fmtNum(t), { anchor: 'end', fill: th.muted, size: 10.5 }));
   for (const t of niceTicks(0, xm, 8)) body.push(n('line', { x1: X(t), x2: X(t), y1: T + ih, y2: T + ih + 4, stroke: th.axis }), text(X(t), T + ih + 16, fmtNum(t), { anchor: 'middle', fill: th.muted, size: 10.5 }));
   body.push(n('line', { x1: L, x2: L, y1: T, y2: T + ih, stroke: th.axis }), n('line', { x1: L, x2: L + iw, y1: T + ih, y2: T + ih, stroke: th.axis }));
@@ -110,12 +111,14 @@ export function timeSeries({ title, desc, series, bands = [], hLines = [], marks
   for (const s of series) {
     let d = '', pen = false;
     s.xs.forEach((x, i) => { const y = s.ys[i]; if (!Number.isFinite(x) || !Number.isFinite(y)) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(x).toFixed(1)},${Y(Math.max(lo, Math.min(hi, y))).toFixed(1)}`; pen = true; });
-    body.push(n('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width ?? 1.4, 'stroke-linejoin': 'round' }));
+    body.push(n('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width ?? 1.4, 'stroke-linejoin': 'round', 'stroke-dasharray': s.dash ?? null }));
   }
   for (const m of marks) body.push(n('line', { x1: X(m.x), x2: X(m.x), y1: T, y2: T + ih, stroke: m.color ?? th.danger, 'stroke-width': 1.6 }), text(X(m.x) + 3, T + 12, m.label ?? '', { fill: m.color ?? th.danger, size: 10 }));
-  series.forEach((s, i) => { const lx = L + (i % perRow) * 125, ly = T + ih + 54 + Math.floor(i / perRow) * 16; body.push(n('line', { x1: lx, x2: lx + 18, y1: ly, y2: ly, stroke: s.color, 'stroke-width': 2.4 }), text(lx + 23, ly + 4, s.name, { fill: th.fg, size: 11 })); });
+  legend.forEach((s, i) => { const lx = L + (i % perRow) * 125, ly = T + ih + 54 + Math.floor(i / perRow) * 16; body.push(n('line', { x1: lx, x2: lx + 18, y1: ly, y2: ly, stroke: s.color, 'stroke-width': 2.4, 'stroke-dasharray': s.dash ?? null }), text(lx + 23, ly + 4, s.name, { fill: th.fg, size: 11 })); });
   if (note) body.push(text(L, height - 6, note, { fill: th.muted, size: 10 }));
-  return frame(width, height, th, title, desc ?? title, 'timeseries', body);
+  const node = frame(width, height, th, title, desc ?? title, 'timeseries', body);
+  node.attrs['data-plot'] = `${L},${T},${iw},${ih},${xm}`; // 繪圖區（左,上,寬,高,x 最大值）：供頁面把點擊位置換算回資料時間
+  return node;
 }
 
 /** 群組長條圖（比例 0–1）。groups[{label, bars:[{name, value, color, text?}]}]。 */

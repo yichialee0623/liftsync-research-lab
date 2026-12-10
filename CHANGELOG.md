@@ -2,6 +2,21 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Research Lab 0.3.1] — 歷史實驗數據驗證 · 分支 `replay-v0.2`
+
+### Added
+- 首頁第 4 個研究工具與新頁面 `validation/index.html`「歷史實驗數據驗證」：一次匯入多個 ZIP，以日期／時間選單切換；IMU 原始 Pitch／Roll、相對 Roll、上下界、超標區間、正式警示與暫態超標、箱型圖；EMG 原始特徵／RMS／MAV、動作 vs 休息箱型圖、逐次統計、休息 P50–P95 與轉場排除；角度門檻 5–40°、持續時間 0.1–1.0 s 即時重算。
+- 追溯面板：所有時間序列共用時間軸；點選時間點顯示原始檔名、列號、原始時間戳、Pitch／Roll、baseline、相對角度、RMS／MAV、動作／休息區間與各項判定依據；原始 CSV 表格與 `*_serial_raw.jsonl` 封包檢視（依 seq 對應並與 CSV 比對）；EMG／IMU 時間差標示「不是硬體同步」。
+- 跨實驗並排表（V0.1 固定規則與自訂規則並列）與 CSV／JSON／SVG 匯出；影片同步、人工偏移／單一錨點、姿勢標註（沒有可靠時間對應與標註時一律「未驗證」）。
+- `app/validation/{metrics,trace,video,figures,main}.mjs`、`app/styles/validation.css`；`scripts/make-validation-fixtures.mjs`（合成範例 ZIP，含 serial_raw.jsonl）；`scripts/check-validation-consistency.mjs`（網頁模組對 CLI 結果逐格比對，報告只寫入私有資料夾）；`docs/HISTORICAL_VALIDATION.md`；`tests/validation.test.mjs` 與驗證頁瀏覽器測試。
+
+### Changed
+- `app/replay/charts-svg.mjs`：時間序列圖新增選用的 `stroke`／`dash`／`legend` 與 `data-plot` 屬性（既有圖表輸出不變）。
+- 版本 0.3.0 → 0.3.1（`APP_VERSION`、`package.json`、合成範例 JSON 內的 app_version）。
+
+### Not changed
+- `app/replay/rules.mjs`（Warning Rules V0.1）與引擎版本：未修改。不宣稱準確率、靈敏度、特異度，不判定最佳門檻。
+
 ## [Research Lab 0.3.0] — Warning Rules Sandbox 與門檻敏感度分析 · 分支 `replay-v0.2`
 
 ### Added

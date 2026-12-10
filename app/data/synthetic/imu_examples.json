@@ -1,7 +1,7 @@
 {
  "schema_version": "liftsync-research-lab-export-v0.1",
  "app": "LiftSync Research Lab",
- "app_version": "0.3.0",
+ "app_version": "0.3.1",
  "source_kind": "synthetic",
  "export_permission": "synthetic",
  "contains_human_measurement": false,

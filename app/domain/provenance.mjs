@@ -16,7 +16,7 @@ export const USER_ENTERED_NOTICE_ZH = '使用者輸入數值（USER-ENTERED）�
 export const LOCAL_FILE_NOTICE_ZH = '使用者本機選取的檔案衍生結果 — 預設 private；未經同意與去識別審核不得公開。';
 
 export const APP_NAME = 'LiftSync Research Lab';
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 export const SCHEMA_VERSION = 'liftsync-research-lab-export-v0.1';
 
 /** 本版的來源 commit（延續關係與上游參考）。 */

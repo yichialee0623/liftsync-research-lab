@@ -14,13 +14,13 @@ const files = walk(APP), htmls = files.filter(f => f.endsWith('.html')), mjs = f
 const read = f => readFileSync(f, 'utf8');
 const rel = f => relative(ROOT, f);
 
-test('app/ 內容與數量（入口、3 個研究工具、3 個模組頁面）', () => {
+test('app/ 內容與數量（入口、4 個研究工具、3 個模組頁面）', () => {
   assert.ok(existsSync(join(APP, 'index.html')));
-  assert.deepEqual(htmls.map(f => relative(APP, f)).sort(), ['index.html', 'modules/01-emg-basics/index.html', 'modules/03-imu-basics/index.html', 'modules/pending.html', 'replay/index.html', 'research/analysis/index.html', 'research/inspector/index.html']);
+  assert.deepEqual(htmls.map(f => relative(APP, f)).sort(), ['index.html', 'modules/01-emg-basics/index.html', 'modules/03-imu-basics/index.html', 'modules/pending.html', 'replay/index.html', 'research/analysis/index.html', 'research/inspector/index.html', 'validation/index.html']);
 });
 
-test('研究工具登錄：檢查站、分析頁與回放頁；頁面存在；模組 06/07/08 標示部分可用並指向工具', () => {
-  assert.deepEqual(TOOLS.map(t => t.id), ['inspector', 'analysis', 'replay']);
+test('研究工具登錄：檢查站、分析頁、回放頁與歷史數據驗證頁；頁面存在；模組 06/07/08 標示部分可用並指向工具', () => {
+  assert.deepEqual(TOOLS.map(t => t.id), ['inspector', 'analysis', 'replay', 'validation']);
   for (const t of TOOLS) assert.ok(existsSync(join(APP, t.slug)), `${t.id} 頁面不存在`);
   const partial = MODULES.filter(m => m.status === 'partial');
   assert.deepEqual(partial.map(m => m.id), ['06', '07', '08']);
@@ -36,10 +36,25 @@ test('回放純邏輯層（zip／rules／segments／sources／sync／report／pl
   assert.doesNotMatch(read(join(APP, 'replay', 'rules.mjs')), /^import .*(views|main|sources)\.mjs/m, 'rules.mjs 不得依賴 UI 或解析層');
 });
 
+test('驗證頁純邏輯層（metrics／trace／video／figures）不含 DOM / fetch / 儲存空間；只重用 replay 的規則引擎與沙盒', () => {
+  for (const n of ['metrics', 'trace', 'video', 'figures']) {
+    const t = read(join(APP, 'validation', n + '.mjs')).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(t, /\b(document|navigator|location|localStorage|sessionStorage|indexedDB)\b|\bwindow\.|\bfetch\(|innerHTML|eval\(/, `validation/${n}.mjs 依賴瀏覽器`);
+  }
+  assert.doesNotMatch(read(join(APP, 'replay', 'rules.mjs')), /validation/, 'rules.mjs 不得依賴驗證頁');
+});
+
+test('驗證頁 CSP 與回放頁相同（只多開 media-src \'self\' blob:）；主程式不使用 innerHTML／Web Storage', () => {
+  const t = read(join(APP, 'validation/index.html')), csp = t.match(/Content-Security-Policy"\s+content="([^"]*)"/)[1];
+  assert.match(csp, /media-src 'self' blob:/); assert.match(csp, /connect-src 'self'/); assert.doesNotMatch(csp, /https?:|\*/); assert.doesNotMatch(csp.match(/script-src[^;]*/)[0] + csp.match(/style-src[^;]*/)[0], /data:|blob:|unsafe/);
+  assert.doesNotMatch(read(join(APP, 'validation/main.mjs')), /innerHTML|outerHTML|insertAdjacentHTML|\beval\(|new Function|localStorage|sessionStorage|indexedDB|document\.cookie/);
+  assert.doesNotMatch(t, /<script(?![^>]*\bsrc=)|\sstyle=|\son\w+=/i, '不得有內嵌 script／style／事件屬性');
+});
+
 test('回放頁 CSP：只多開 media-src \'self\' blob:，不放寬 script／style／connect', () => {
   const t = read(join(APP, 'replay/index.html')), csp = t.match(/Content-Security-Policy"\s+content="([^"]*)"/)[1];
   assert.match(csp, /media-src 'self' blob:/); assert.match(csp, /default-src 'self'/); assert.match(csp, /connect-src 'self'/); assert.doesNotMatch(csp, /https?:|\*/); assert.doesNotMatch(csp.match(/script-src[^;]*/)[0] + csp.match(/style-src[^;]*/)[0], /data:|blob:|unsafe/);
-  for (const f of htmls.filter(x => !x.includes('/replay/'))) assert.doesNotMatch(read(f), /media-src/, rel(f));
+  for (const f of htmls.filter(x => !x.includes('/replay/') && !x.includes('/validation/'))) assert.doesNotMatch(read(f), /media-src/, rel(f));
 });
 
 test('研究資料：只收錄合成範例；manifest 每個檔案標示 synthetic 且雜湊相符；可由產生器重現', async () => {

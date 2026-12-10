@@ -1,0 +1,45 @@
+{
+  "schema": "liftsync-validation-fixtures-v0.3.1",
+  "notice": "SYNTHETIC 合成資料：非人體量測，日期為虛構；由 V0.2 合成回放示範衍生，不可作為研究結果或動作標準。",
+  "derived_from": {
+    "file": "SYNTHETIC_replay_demo_v0.2.zip",
+    "path": "SYNTHETIC_replay_demo/2026-11-22/run1/"
+  },
+  "zip": {
+    "file": "SYNTHETIC_validation_demo_v0.3.1.zip",
+    "bytes": 346392,
+    "sha256": "7986a030dc21d1873bfd58c14bcafbfcba2988f1b19881aa6a0488385a1f8dbb"
+  },
+  "files": [
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/emg_features.csv",
+      "bytes": 366814,
+      "sha256": "8ca370c085c8e0fa068ae8266f6ff30a7fd8766b6410f806c9ee02df36d3a85a"
+    },
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/imu.csv",
+      "bytes": 87966,
+      "sha256": "38b55f60752b30a4c243a4e987f8489800d3edf256dda05defba145814fe2656"
+    },
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/markers.csv",
+      "bytes": 857,
+      "sha256": "8ca0aa2a5093f492cf40138949dc913df4ec581e69722fe06fb39f05a737d569"
+    },
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/metadata.json",
+      "bytes": 3556,
+      "sha256": "e43e2bbca873e660ecdd547213fdf6a33bbf6fc5fddb020b5ece82449c0a7195"
+    },
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/emg_serial_raw.jsonl",
+      "bytes": 1144717,
+      "sha256": "75c63a1c9febfbaf488ae581e69693aece4673375b4a0ba3cf18101a05aeda4e"
+    },
+    {
+      "path": "SYNTHETIC_validation_demo/2026-11-24/run1/imu_serial_raw.jsonl",
+      "bytes": 157737,
+      "sha256": "6ad5cad164c613736f68ae20bd0089010a16abf1c94c190cf82bc218369ea14d"
+    }
+  ]
+}

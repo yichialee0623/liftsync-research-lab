@@ -1,12 +1,12 @@
 {
- "tested_commit": "f7fc2a92da568790f24f5d7296beee5a427aab0e",
- "working_tree_clean": true,
- "started_at": "2026-12-10T06:48:34.061Z",
+ "tested_commit": "cb9c4beb64e8346f1fa7f5f50a7759695387f2ed",
+ "working_tree_clean": false,
+ "started_at": "2026-12-10T08:44:24.581Z",
  "steps": {
   "environment": "recorded",
   "unit": {
-   "tests": 203,
-   "pass": 203,
+   "tests": 220,
+   "pass": 220,
    "fail": 0,
    "skipped": 0,
    "exit": 0
@@ -18,8 +18,8 @@
    "pinned_commit": "d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b"
   },
   "browser": {
-   "total": 83,
-   "pass": 83,
+   "total": 105,
+   "pass": 105,
    "fail": 0,
    "exit": 0
   },
@@ -31,16 +31,20 @@
    "exit": 0,
    "detail": "可重現性檢查通過：ZIP（28 個檔案）、manifest、expected 位元組相同"
   },
+  "validation_fixtures": {
+   "exit": 0,
+   "detail": "可重現性檢查通過：驗證示範 ZIP（6 個檔案）與 manifest 位元組相同"
+  },
   "backtest_repro": {
    "exit": 0,
    "detail": "兩次執行輸出逐位元相同"
   },
   "python_http_server_smoke": {
    "exit": 0,
-   "passed": 9,
+   "passed": 10,
    "failed": 0
   }
  },
- "finished_at": "2026-12-10T06:53:06.873Z",
+ "finished_at": "2026-12-10T08:53:18.781Z",
  "all_passed": true
 }

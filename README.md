@@ -2,7 +2,7 @@
 
 **實驗資料檢查站 ＋ 實驗分析頁 ＋ 歷史數據回放與警示分析** — 國立陽明交通大學醫療設計實驗課程團隊作品 LiftSync 的獨立研究副本。延續 [LiftSync Data Lab v0.1.0](docs/SOURCE_COMMITS.md)（`d8f58a2`），在同一個靜態網站中加入兩個研究工具。**不接手正式產品維護，也不評分任何人的動作。**
 
-- 目前版本：**Research Lab V0.3.0**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
+- 目前版本：**Research Lab V0.3.1**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
 - 介面：繁體中文，專業術語英文；深色研究介面、橘色識別
 - 技術：原生 HTML／CSS／JavaScript ES modules，**零執行期依賴**；純邏輯與 UI 分離
 - 來源 commit：見 [`docs/SOURCE_COMMITS.md`](docs/SOURCE_COMMITS.md)
@@ -25,6 +25,13 @@
 - **V0.1 規則引擎（`app/replay/rules.mjs`）未修改**；預設沙盒參數與 V0.1 結果逐項相同（測試與 CLI 皆核對）。
 - 沒有影片人工標註或其他獨立標準答案時：**不宣稱準確率、靈敏度、特異度，也不判定最佳門檻**；Roll 為裝置相對角度，不等同人體後仰角度。
 - 文件：[`docs/SANDBOX_AND_SENSITIVITY.md`](docs/SANDBOX_AND_SENSITIVITY.md)。
+
+## V0.3.1 新增：歷史實驗數據驗證
+
+`validation/index.html` — 讓每個警示都能回溯到實際量測數值：一次匯入多個實驗 ZIP、以日期／時間切換；IMU（原始 Pitch／Roll、相對 Roll、上下界、超標區間）與 EMG（RMS／MAV、動作 vs 休息、休息 P50–P95）圖表共用時間軸；點選時間點追溯到原始檔名、列號、原始時間戳與各項判定依據；跨實驗並排表（V0.1 與自訂規則並列）與 CSV／JSON／SVG 匯出；影片同步與姿勢標註（沒有標註與可靠時間對應時一律「未驗證」）。
+- 重用既有解析層、Replay 與 Sandbox 引擎，**Warning Rules V0.1 未修改**；EMG 與 IMU 時間差標示為「不是硬體同步」。
+- 公開網站只含合成範例；真實資料由使用者在本機瀏覽器匯入，不上傳、不保存。
+- 文件：[`docs/HISTORICAL_VALIDATION.md`](docs/HISTORICAL_VALIDATION.md)。
 
 ## V0.1 內容
 

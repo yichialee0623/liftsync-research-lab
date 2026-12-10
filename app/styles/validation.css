@@ -1,0 +1,50 @@
+/* 歷史實驗數據驗證頁（V0.3.1）。沿用 datalab.css／replay.css 的色彩變數與元件。 */
+.scrubbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 14px; }
+.scrubbar .btn { min-height: 44px; padding: 0 12px; }
+.scrubbar input[type=range] { flex: 1 1 220px; min-width: 140px; min-height: 44px; accent-color: var(--accent); }
+.scrubbar input[type=number] { width: 8.5em; }
+.scrubbar output { flex: 1 1 100%; font-family: var(--mono); font-size: .82rem; color: var(--text); overflow-wrap: anywhere; }
+.stats .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; min-width: 0; }
+.stats .stat .k { display: block; color: var(--muted); font-size: .8rem; }
+.stats .stat .v { display: block; font-family: var(--mono); font-size: 1.35rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.stats .stat .c { display: block; color: var(--muted); font-size: .76rem; font-family: var(--mono); }
+.stats .stat.changed { border-color: var(--warn); }
+.field input[type=range] { width: 100%; min-height: 40px; accent-color: var(--accent); }
+.trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-bottom: 12px; }
+.trace-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; min-width: 0; }
+.trace-card h4 { margin: 0 0 6px; font-size: .95rem; }
+.trace-card.wide { grid-column: 1 / -1; }
+.trace-card dl.kv { margin: 0; }
+.trace-card ul { margin: 0; padding-left: 1.1em; }
+.trace-card li { margin: 0 0 6px; font-size: .88rem; overflow-wrap: anywhere; }
+.trace-card li[data-state="triggered"] { border-left: 3px solid var(--danger); padding-left: 6px; margin-left: -9px; list-style: none; }
+.trace-card li[data-state="transient"] { border-left: 3px dashed var(--danger); padding-left: 6px; margin-left: -9px; list-style: none; }
+.raw-box { margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 0 12px; background: var(--surface); }
+.raw-box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.raw-body { padding: 0 0 10px; overflow-x: auto; }
+.raw-body table { font-family: var(--mono); font-size: .78rem; }
+.raw-body tr[data-target="true"] td, .raw-body tr[data-hit="true"] td { background: var(--accent-soft); font-weight: 700; }
+figure.vfig { margin: 0 0 12px; min-width: 0; }
+figure.vfig svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+figure.vfig svg[data-kind="boxplot"], figure.vfig svg[data-kind="bars"] { cursor: default; }
+figure.vfig .fig-actions { margin-top: 4px; }
+figure.vfig .fig-actions .btn { min-height: 36px; padding: 0 10px; font-size: .8rem; }
+.vboxes { align-items: start; }
+.basis-list li { margin: 0 0 8px; }
+.basis-list li[data-state="weak"] { border-left: 3px solid var(--warn); padding-left: 8px; }
+.tag-alert { color: var(--danger); font-weight: 700; } .tag-transient { color: var(--warn); font-weight: 700; }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+.cross-wrap table { font-size: .8rem; }
+.cross-wrap th[scope=colgroup] { text-align: center; border-bottom: 1px solid var(--border-strong); }
+.cross-wrap td.v01 { background: rgba(120,140,170,.08); }
+@media (max-width: 720px) {
+  .scrubbar { position: static; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vboxes { grid-template-columns: minmax(0, 1fr); }
+  .trace-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .scrubbar, .dropzone, #v-params, .raw-box { display: none !important; } }
+.trace-card dl.kv { grid-template-columns: minmax(7.5em, 38%) minmax(0, 1fr); }
+.trace-card dl.kv dd { text-align: left; }
+.trace-card h5 { margin: 8px 0 4px; font-size: .88rem; color: var(--muted); }
+.cross-wrap td:first-child { white-space: nowrap; }
