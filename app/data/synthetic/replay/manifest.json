@@ -1,0 +1,161 @@
+{
+  "schema": "liftsync-replay-fixtures-v0.2",
+  "notice": "SYNTHETIC 合成資料：非人體量測，日期為虛構，不可作為研究結果或動作標準。",
+  "generator": {
+    "name": "liftsync-research-lab/make-replay-fixtures",
+    "version": "0.2.0",
+    "prng": "mulberry32 + Box-Muller",
+    "upstream_blobs": {
+      "serial.mjs": "9f436e1423b7426fbf5929bd35e25c38e6006bf0",
+      "dual-core.mjs": "edfe15afdaa442aa1ce6b9973c1953ab74403e36",
+      "rowing-cues.mjs": "5bf8d4968c88c66454611334f406ed405c504f99"
+    }
+  },
+  "zip": {
+    "file": "SYNTHETIC_replay_demo_v0.2.zip",
+    "bytes": 1222609,
+    "sha256": "a07bb591835c612a6b172e4846290e2186aefccf887852364a914014de35f9d6"
+  },
+  "files": [
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/emg_features.csv",
+      "bytes": 386954,
+      "sha256": "ec7e73b9b60182ccb8866e72e214a7b636874cbc567aa7b04421fe9d4365117c"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/samples.csv",
+      "bytes": 291976,
+      "sha256": "ddf89d4d98ac044df49bb44674b3b2c12a73c6d7168e9e3c096b676436517417"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/emg_compatible.csv",
+      "bytes": 74387,
+      "sha256": "fc91b3f001fc62e560592be0ff8607f9fac98a6fd0682d6a1f1b16c509186f1c"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/events.csv",
+      "bytes": 727,
+      "sha256": "f6f9b68c06770a5828ec1190f5d4d961d89ecc6a6089ea567299f2b52ac2506e"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/metadata.json",
+      "bytes": 1315,
+      "sha256": "8875d6533c6087a1f5340248dc16af2476d1f73d95b80157850319f92835c9c8"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run1/imu_raw.csv",
+      "bytes": 39206,
+      "sha256": "7550a292f1e4793bc5da540ac5c5b8b1c62513b7b78adff295e5ebbfa8624e6b"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/emg_features.csv",
+      "bytes": 386936,
+      "sha256": "b36648ebb2a98da8d84dc92b52fd779c4809510515bdcc563c3df3b381fc39b5"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/samples.csv",
+      "bytes": 292031,
+      "sha256": "0e7620bf0c96a2d28ae94f3cd1bad4411585c2f11c7312672bc84357fa6c8fb0"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/emg_compatible.csv",
+      "bytes": 74362,
+      "sha256": "78f2152b979b8b2805b1587ca2d8757d9e4f51e173e175f9503dac3ac8d11ebe"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/events.csv",
+      "bytes": 734,
+      "sha256": "70d84c2974b8f43dde5c695f2a08c8b207b08ce9341e16fa681bd29d875c729c"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/metadata.json",
+      "bytes": 1315,
+      "sha256": "273541af5dad89ee2a5ae2b102345e67118ec0d53bdd32d4ea6da1afff53dec8"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-21/run2/imu_raw.csv",
+      "bytes": 39205,
+      "sha256": "84e0a82fdb2b63c5bccd467a043d6043c0ff0d4513c451bfb97853328294359d"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/session.json",
+      "bytes": 2070091,
+      "sha256": "2debbbab8571497f1ac010b25395cf8dd1fe1be81a5664912a7262f0c8d13a8e"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/emg_features.csv",
+      "bytes": 366814,
+      "sha256": "8ca370c085c8e0fa068ae8266f6ff30a7fd8766b6410f806c9ee02df36d3a85a"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/imu.csv",
+      "bytes": 53963,
+      "sha256": "dfd1ad180c8602a4a886704e894a9a7e3504efb61e97ec0ad3a8b85db8ab4055"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/markers.csv",
+      "bytes": 857,
+      "sha256": "8ca0aa2a5093f492cf40138949dc913df4ec581e69722fe06fb39f05a737d569"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/integrated.csv",
+      "bytes": 58707,
+      "sha256": "05e25c8aef8cacc35a964d508aafd35884b9b9a53730d8f319dade8b8e273e82"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/events.csv",
+      "bytes": 30,
+      "sha256": "a8a0d51440a9d9a31ad5f2a374d5b3334d59dcd60cdff8b487c7208a8c95c1db"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-22/run1/metadata.json",
+      "bytes": 3555,
+      "sha256": "5b40942ede9095e858ec3ce20fcf3d229e4e43b00dc4c362fc650da34b01d15f"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run1-legacy-emg/emg_compatible.csv",
+      "bytes": 74342,
+      "sha256": "6cc8851ae5348787179e82d8fd56ae52c3b7d4e3853fea6de260b258909ea1e2"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run1-legacy-emg/events.csv",
+      "bytes": 734,
+      "sha256": "260e440aa4f04a3307b8489c2b36ebe1216baa96d7431ea8c294384b244e95c5"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run1-legacy-emg/imu_raw.csv",
+      "bytes": 13233,
+      "sha256": "ca8ea253868ef210fa0a54b7a7567645b6909cd6e022e05e7457e3615b642019"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only/emg_features.csv",
+      "bytes": 385990,
+      "sha256": "e9487c9a8f1bff509c99ab13a80066eb79a1c25888ed6349b39b164317d01eb5"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only/samples.csv",
+      "bytes": 291797,
+      "sha256": "ffec53fb5fc0d740c6822c4de74aa21ecfc75be3b57810672d7c3b4cacbe742a"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only/emg_compatible.csv",
+      "bytes": 74187,
+      "sha256": "e3116c6e5eefb44935cad8bf9e2b31154a96ed4da06a4928039cea6d3fa3a8d7"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only/events.csv",
+      "bytes": 732,
+      "sha256": "960b5627e9bb0dd0fff7de97dee016198de411eaff79c026e634c38cdaea5fed"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only/metadata.json",
+      "bytes": 1315,
+      "sha256": "8b22e29b2075e3a5a080ae7527431c4d084e20488194c9e59d947a0de18c05e6"
+    },
+    {
+      "path": "SYNTHETIC_replay_demo/2026-11-23/annotation/annotations.json",
+      "bytes": 3017644,
+      "sha256": "33fc744a45c8154c261ac8a705b771b9811db4b24a11ed1b0556fe51a91de02f"
+    }
+  ]
+}

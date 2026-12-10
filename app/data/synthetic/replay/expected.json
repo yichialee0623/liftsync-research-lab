@@ -1,0 +1,171 @@
+{
+  "schema": "liftsync-replay-fixtures-expected-v0.2",
+  "notice": "SYNTHETIC 合成資料；預期值是產生器注入的事實，不是量測結果。",
+  "scenarios": [
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-21/run1",
+      "date": "2026-11-21",
+      "baseline_roll": 2,
+      "strokes": [
+        {
+          "stroke": 1,
+          "imu": "none",
+          "emg": "clear",
+          "final": "none"
+        },
+        {
+          "stroke": 2,
+          "imu": "none",
+          "emg": "clear",
+          "final": "none"
+        },
+        {
+          "stroke": 3,
+          "imu": "none",
+          "emg": "clear",
+          "final": "none"
+        },
+        {
+          "stroke": 4,
+          "imu": "none",
+          "emg": "clear",
+          "final": "none"
+        },
+        {
+          "stroke": 5,
+          "imu": "none",
+          "emg": "clear",
+          "final": "none"
+        }
+      ],
+      "imu_alerts": 0,
+      "note": "無注入偏移"
+    },
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-21/run2",
+      "date": "2026-11-21",
+      "baseline_roll": 2,
+      "strokes": [
+        {
+          "stroke": 1,
+          "final": "none"
+        },
+        {
+          "stroke": 2,
+          "final": "none"
+        },
+        {
+          "stroke": 3,
+          "imu": "alert",
+          "direction": "positive",
+          "final": "imu_alert"
+        },
+        {
+          "stroke": 4,
+          "imu": "none",
+          "final": "none",
+          "transient": true
+        },
+        {
+          "stroke": 5,
+          "final": "none"
+        }
+      ],
+      "imu_alerts": 1,
+      "note": "stroke3 觸發；stroke4 的 0.2 s 尖峰（含 0.15 s 進出斜坡）不觸發"
+    },
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-22/run1",
+      "date": "2026-11-22",
+      "baseline_roll": 8,
+      "strokes": [
+        {
+          "stroke": 1,
+          "final": "none"
+        },
+        {
+          "stroke": 2,
+          "imu": "alert",
+          "direction": "negative",
+          "final": "imu_alert"
+        },
+        {
+          "stroke": 3,
+          "final": "none"
+        },
+        {
+          "stroke": 4,
+          "imu": "insufficient",
+          "final": "insufficient"
+        },
+        {
+          "stroke": 5,
+          "imu": "alert",
+          "emg": "weak",
+          "final": "both"
+        }
+      ],
+      "imu_alerts": 2,
+      "note": "負向觸發（注入 −28°，疊加該次動作約 +5° 的正常擺動，淨值約 −22.5°）；IMU 停更不得判正常；EMG 微弱＋IMU 觸發＝雙項警示"
+    },
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-23/run1-legacy-emg",
+      "date": "2026-11-23",
+      "baseline_roll": -3,
+      "strokes": [
+        {
+          "stroke": 1,
+          "imu": "alert",
+          "emg": "insufficient",
+          "final": "imu_alert"
+        },
+        {
+          "stroke": 2,
+          "imu": "none",
+          "emg": "insufficient",
+          "final": "insufficient"
+        },
+        {
+          "stroke": 3,
+          "final": "insufficient"
+        },
+        {
+          "stroke": 4,
+          "final": "insufficient"
+        },
+        {
+          "stroke": 5,
+          "final": "insufficient"
+        }
+      ],
+      "imu_alerts": 1,
+      "note": "舊版 EMG 沒有 RMS → EMG 資料不足（不推算）；IMU 仍分析"
+    },
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-23/run2-emg-only",
+      "date": "2026-11-23",
+      "strokes": [
+        {
+          "stroke": 1,
+          "imu": "insufficient",
+          "emg": "clear",
+          "final": "insufficient"
+        },
+        {
+          "stroke": 2,
+          "imu": "insufficient",
+          "emg": "weak",
+          "final": "insufficient"
+        }
+      ],
+      "imu_alerts": 0,
+      "note": "沒有 IMU 檔 → IMU 資料不足；EMG 仍個別評估（stroke2 微弱）"
+    },
+    {
+      "dir": "SYNTHETIC_replay_demo/2026-11-23/annotation",
+      "date": "2026-11-23",
+      "note": "標註專案：SYN-ANN-QUALITY（品質標籤；分段改用模板）與 SYN-ANN-SEGMENTS（靜止／動作／休息標籤，經使用者對應後用於分段）。Roll +24° 持續 1.4 s 位於 stroke3。",
+      "annotation": true
+    }
+  ]
+}
