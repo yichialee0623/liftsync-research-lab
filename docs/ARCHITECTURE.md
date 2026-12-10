@@ -1,4 +1,4 @@
-# 架構（Research Lab V0.1，延續 Data Lab V0.1）
+# 架構（Research Lab V0.2，延續 Research Lab V0.1／Data Lab V0.1）
 
 原生 HTML／CSS／JavaScript ES modules，零執行期依賴；純數學與 UI 分離。
 
@@ -47,3 +47,24 @@ app/data/synthetic/research/   由上游匯出程式產生的 14 個合成檔＋
 - 純邏輯（formats／quality／analysis／project／sha256）不含 DOM，Node 單元測試直接匯入；靜態測試強制檢查。
 - 資料只在記憶體：沒有 IndexedDB／Web Storage；設定以 JSON 檔匯出、以 SHA-256 配對還原。
 - 報告以 DOM 產生於 `#report`，列印時 `body.has-report` 只顯示報告；不使用第三方 PDF 函式庫（由瀏覽器「另存為 PDF」）。
+
+## Research Lab V0.2 增加的部分（歷史回放與警示分析）
+```
+app/replay/
+  zip.mjs        零依賴 ZIP 讀取（stored／deflate；CRC-32；zip-slip／加密／ZIP64／過大拒絕）
+  rules.mjs      LiftSync Warning Rules V0.1：evaluateRoll／evaluateEmgStroke／combine／evaluateMeasurement（SPEC_PARAMS 不可覆寫；IMPL_PARAMS 記錄）
+  segments.mjs   分段（標註 > 人工 > 標記 > 70 秒模板）、stroke 配對、標註標籤對應、警示與標註比對
+  sources.mjs    統一解析層：分類／嗅探、配對分組、日期判定、通道有效性、analyzeArchive
+  sync.mjs       影片↔感測資料時間對應（未同步／人工偏移／錨點）；一律「未驗證」
+  report.mjs     evaluateRun 管線（網頁與 CLI 共用）、表格列、研究證據、資料品質報告
+  playback.mjs   回放狀態（nearestIndex／liveAt／stepAlert／viewSeries）
+  views.mjs      SVG 圖 1–3、姿態量表、表格（DOM）
+  main.mjs       頁面控制（匯入、選擇、播放、影片、設定、匯出）
+  index.html     頁面；CSP 額外 media-src 'self' blob:
+scripts/historical-backtest.mjs   CLI；與網頁同一管線，輸出可重現
+scripts/make-replay-fixtures.mjs  合成 ZIP 產生器（唯讀匯入上游匯出程式並驗證 blob 雜湊）
+app/data/synthetic/replay/        SYNTHETIC_replay_demo_v0.2.zip、manifest.json、expected.json
+```
+- 規則引擎、解析層、同步、報告、回放狀態為純邏輯（無 DOM／fetch），Node 單元測試直接匯入；`views.mjs`／`main.mjs` 才碰 DOM。靜態測試強制檢查。
+- 判斷鏈：原始資料列 → 區段（標註／人工／標記／模板，記錄來源）→ 公式（`FORMULAS`）→ 結果（帶列號、時間、參數、規則版本）。
+- 影片只以 blob URL 在本機播放；同步映射 `video_t = offset + scale·sensor_t`，scale 限制 0.9–1.1。

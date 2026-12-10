@@ -2,6 +2,22 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Research Lab 0.2.0] — 2026-12-10 · 分支 `replay-v0.2`
+
+### Added
+- **歷史數據回放與警示分析**（`app/replay/`）：日期／測量選擇、EMG＋IMU 雙時間軸、播放控制與鍵盤操作、警示清單點選跳轉、逐次判定、影片並排與人工偏移／錨點同步（一律標示未驗證）、圖 1–3、統計表、匯出（CSV／JSON／Markdown／SVG）。
+- **LiftSync Warning Rules V0.1**（`rules.mjs`）：IMU Roll 偏移（±20°、≥ 0.3 s、各測量自己的 baseline）、EMG active median 對 rest P95、綜合判定表；規格參數不可覆寫，實作參數記錄於結果。
+- 解析層（`sources.mjs`、`segments.mjs`、`sync.mjs`）與零依賴 ZIP 讀取器（`zip.mjs`；拒絕 zip-slip、加密、ZIP64，驗證 CRC-32）。
+- `scripts/historical-backtest.mjs`（CLI，可重現）、`scripts/make-replay-fixtures.mjs`（合成 ZIP，以上游匯出程式產生並 `--check`）。
+- 文件：`docs/REPLAY.md`、`docs/WARNING_RULES_V0.1.md`、`docs/DATA_QUALITY_AND_LIMITATIONS.md`。
+
+### Changed
+- 首頁／選單：3 個研究工具；版本 0.2.0；合成範例 JSON 的 `app_version` 隨版本更新。
+- 驗證腳本：加入回放範例重現與 CLI 回測可重現檢查。
+
+### Not done
+- 真實歷史回測（12/01、12/04、12/08）：未取得資料與影片。
+
 ## [Research Lab 0.1.0] — 2026-12-09 · 分支 `research-lab-v0.1`
 
 延續 LiftSync Data Lab v0.1.0（`d8f58a2`）；上游格式比對 `6347c8f`（見 `docs/SOURCE_COMMITS.md`）。

@@ -128,6 +128,13 @@ export function runRow(run) {
 }
 export const RUN_HEADERS = ['date', 'date_source', 'measured_at', 'run_id', 'run_name', 'source', 'emg_file', 'imu_file', 'segmentation', 'emg_validity', 'imu_validity', 'exclusion_warning_reasons', 'imu_roll_baseline_deg', 'imu_alert_count', 'imu_transient_spikes', 'imu_gap_count', 'emg_weak_strokes', 'emg_clear_strokes', 'emg_insufficient_strokes', 'strokes', 'final_none', 'final_imu_alert', 'final_emg_weak', 'final_both', 'final_insufficient', 'per_stroke', 'rules_version'];
 
+/** 匯出用 JSON（衍生結果；不含原始量測資料列）。 */
+export function runsForExport(runs) {
+  return runs.map(r => ({ id: r.id, name: r.name, date: r.date, date_source: r.date_source, measured_at: r.measured_at, dir: r.dir, synthetic: r.synthetic, files: r.files, videos: r.videos,
+    validity: { emg: { status: r.validity.emg.status, reasons: r.validity.emg.reasons, warnings: r.validity.emg.warnings }, imu: { status: r.validity.imu.status, reasons: r.validity.imu.reasons, warnings: r.validity.imu.warnings } },
+    exclusions: r.exclusions, segmentation: r.segmentation, axis: r.axis, alerts: alertList(r), result: r.result, label_comparison: r.label_comparison }));
+}
+
 /** 日期層級彙總（同一套規則下，各日期的總計）。 */
 export function dateSummary(runs) {
   const by = new Map();

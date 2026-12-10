@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>歷史數據回放與警示分析 — LiftSync Research Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../styles/datalab.css">
+<link rel="stylesheet" href="../styles/replay.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container wide">
+  <nav class="crumbs no-print" aria-label="路徑"><a href="../index.html">首頁</a> / 研究工具 / 歷史數據回放與警示分析</nav>
+  <div class="page-head">
+    <h1>歷史數據回放與警示分析 <span class="faint">Historical Replay &amp; Warning Analysis</span></h1>
+    <div class="tags" id="tags"></div>
+    <p class="lead">把歷史實驗的 EMG 與 IMU 時序放在同一條時間軸上回放，顯示每次划船的動作區段，並以 <strong>LiftSync Warning Rules V0.1</strong> 標出警示觸發時間；點選警示即可跳到該時刻，若有影片可並排播放。</p>
+    <div class="notice warn" role="note"><strong>這是工程警示，不是姿勢判定。</strong>「未觸發警示」不代表姿勢正確；「EMG 活動差異不明顯」不代表肌肉沒有出力；Roll 是裝置相對角度，穿戴位置與座標對應確認前不稱為軀幹傾斜角；EMG 以 ADC counts 表示，不是肌肉力量。這些結果不是醫療診斷。</div>
+    <div class="notice info" role="note"><strong>資料處理範圍：</strong>檔案只在此分頁的記憶體中處理，不上傳、不寫入瀏覽器儲存空間；影片以本機物件網址播放。匯出的統計表不含原始量測值或影片。</div>
+  </div>
+
+  <section class="section" aria-labelledby="imp-h">
+    <h2 id="imp-h"><span class="n">1</span>匯入歷史資料</h2>
+    <div class="import-grid">
+      <div>
+        <div class="dropzone" id="dropzone" tabindex="-1">
+          <strong>把實驗 ZIP、CSV、JSON 或影片拖曳到這裡</strong>
+          <span class="faint">可一次選多個；ZIP 會在記憶體中讀取（不解壓到磁碟），影片只在需要時才取出。</span>
+          <input type="file" id="file-input" aria-label="選擇歷史實驗檔案（ZIP、CSV、JSON、影片）" multiple accept=".zip,.csv,.json,.txt,.mp4,.m4v,.mov,.webm,.mkv">
+        </div>
+        <div class="btn-row"><button class="btn" type="button" id="load-demo">載入合成示範（3 個虛構日期、7 次測量）</button><button class="btn" type="button" id="clear-all">清除全部</button></div>
+      </div>
+      <div class="field"><label for="tz-select">日期換算時區</label><select id="tz-select"><option value="Asia/Taipei" selected>Asia/Taipei（UTC+8，與上游紀錄顯示一致）</option><option value="UTC">UTC</option></select><span class="hint">metadata／session 的 started_at 是 UTC 時間；跨日的測量會因時區而差一天。可在下方逐次手動指定日期。</span></div>
+    </div>
+    <p class="status-line" id="status" role="status" aria-live="polite"></p>
+    <div id="archive-summary"></div>
+  </section>
+
+  <section class="section" aria-labelledby="rep-h" id="replay-section" hidden>
+    <h2 id="rep-h"><span class="n">2</span>回放</h2>
+    <div class="selectors">
+      <div class="field"><label for="date-select">實驗日期</label><select id="date-select"></select></div>
+      <div class="field"><label for="run-select">測量（run）</label><select id="run-select"></select></div>
+      <div class="field"><span class="lbl">資料狀態</span><div class="chip-row" id="run-badges"></div></div>
+    </div>
+
+    <div class="stage3" id="stage">
+      <aside class="pane left" aria-labelledby="pose-h">
+        <h3 id="pose-h">姿態資訊 <span class="faint small">IMU</span></h3>
+        <div id="gauge"></div>
+        <dl class="kv" id="pose-info"></dl>
+        <p class="faint small">Roll 為裝置相對角度（非軀幹傾斜角）；Pitch 只顯示，不是警示輸入。</p>
+      </aside>
+      <div class="pane center">
+        <div class="legend" id="stage-legend"></div>
+        <figure class="chart scrub" id="roll-fig"><div id="roll-chart"></div><figcaption id="roll-cap"></figcaption></figure>
+        <figure class="chart scrub" id="rms-fig"><div id="rms-chart"></div><figcaption id="rms-cap"></figcaption></figure>
+        <div class="stroke-strip" id="stroke-strip" role="group" aria-label="各次划船（點選跳到該次動作）"></div>
+      </div>
+      <aside class="pane right" aria-labelledby="live-h">
+        <h3 id="live-h">即時數值 <span class="faint small">目前時刻</span></h3>
+        <dl class="kv live" id="live-panel" aria-live="off"></dl>
+      </aside>
+    </div>
+
+    <div class="playbar" id="playbar" role="group" aria-label="回放控制">
+      <button class="btn primary" type="button" id="btn-play" aria-pressed="false">▶ 播放</button>
+      <button class="btn" type="button" id="btn-prev-alert" title="上一個警示（[）">⏮ 警示</button>
+      <button class="btn" type="button" id="btn-next-alert" title="下一個警示（]）">警示 ⏭</button>
+      <label class="inline" for="speed">速度<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <input type="range" id="scrub" min="0" max="70" step="0.01" value="0" aria-label="回放時間（秒）">
+      <output id="time-readout" for="scrub">0.00 / 0.00 s</output>
+    </div>
+    <p class="faint small kbd-hint">快捷鍵：空白鍵 播放／暫停 ・ ←／→ ±1 s（Shift：±0.1 s）・ [／] 上／下一個警示 ・ Home／End 開頭／結尾。圖上按住拖曳也可定位。</p>
+
+    <div class="two-col">
+      <div>
+        <h3 id="alerts-h">警示觸發時間 <span class="faint small">點選跳到該時刻</span></h3>
+        <ul class="alert-list" id="alert-list" aria-labelledby="alerts-h"></ul>
+      </div>
+      <div class="video-pane" id="video-pane">
+        <h3>影片 <span class="faint small">選用</span></h3>
+        <div class="video-box"><video id="video" muted playsinline preload="auto" aria-label="實驗影片（與資料並排播放）"></video><div class="video-msg" id="video-msg">尚未載入影片</div></div>
+        <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
+        <div class="controls">
+          <div class="field"><label for="video-pick">影片來源</label><select id="video-pick"></select></div>
+          <div class="field"><label for="video-file">或選擇本機影片檔</label><input type="file" id="video-file" accept="video/*,.mp4,.mov,.webm,.m4v"></div>
+        </div>
+        <div class="controls">
+          <div class="field"><label for="offset-input">影片時間偏移（s）　video_t = data_t + 偏移</label><input type="number" id="offset-input" step="0.05" value="0" inputmode="decimal"><span class="hint">正值＝影片比資料晚開始。人工設定，不會自動驗證。</span></div>
+          <div class="field"><span class="lbl">微調</span><div class="btn-row tight"><button class="btn" type="button" data-nudge="-1">−1 s</button><button class="btn" type="button" data-nudge="-0.1">−0.1</button><button class="btn" type="button" data-nudge="0.1">+0.1</button><button class="btn" type="button" data-nudge="1">+1 s</button><button class="btn" type="button" id="offset-reset">重設</button></div></div>
+        </div>
+        <details class="anchor-box"><summary>以事件對齊（錨點）</summary>
+          <p class="faint small">在資料與影片中找到同一個事件（例如 LED 三閃或明顯動作），輸入各自的時間。兩個錨點可估計時間比例（0.9–1.1）。仍屬人工對齊，不代表精確同步。</p>
+          <div class="controls">
+            <div class="field"><label for="a1-data">錨點 1：資料時間（s）</label><input type="number" id="a1-data" step="0.01" inputmode="decimal"></div>
+            <div class="field"><label for="a1-video">錨點 1：影片時間（s）</label><input type="number" id="a1-video" step="0.01" inputmode="decimal"></div>
+            <div class="field"><label for="a2-data">錨點 2：資料時間（選填）</label><input type="number" id="a2-data" step="0.01" inputmode="decimal"></div>
+            <div class="field"><label for="a2-video">錨點 2：影片時間（選填）</label><input type="number" id="a2-video" step="0.01" inputmode="decimal"></div>
+          </div>
+          <div class="btn-row"><button class="btn" type="button" id="anchor-now">用目前資料時間填入錨點 1</button><button class="btn" type="button" id="anchor-apply">套用錨點</button></div>
+          <p class="faint small" id="led-hint"></p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="set-h" id="settings-section" hidden>
+    <h2 id="set-h"><span class="n">3</span>此次測量的資料有效性與設定</h2>
+    <div class="two-col">
+      <div id="validity"></div>
+      <div>
+        <h3>分段與時間設定</h3>
+        <div class="controls">
+          <div class="field"><label for="seg-source">動作／休息分段來源</label><select id="seg-source"></select><span class="hint">原始資料已有人工標註的動作區段時優先使用，不覆蓋。</span></div>
+          <div class="field"><label for="tpl-start">70 秒模板起點（s）</label><input type="number" id="tpl-start" step="0.1" value="0" inputmode="decimal"><span class="hint">只在沒有標註、人工區間、提示標記時使用；是假設，不是量測。</span></div>
+          <div class="field"><label for="imu-offset">IMU 時間偏移（s，未驗證）</label><input type="number" id="imu-offset" step="0.05" value="0" inputmode="decimal"><span class="hint">EMG 與 IMU 為不同檔案時，兩者並未同步。</span></div>
+          <div class="field"><label for="date-override">手動指定日期（YYYY-MM-DD）</label><input type="text" id="date-override" placeholder="例：2026-12-01" inputmode="numeric" pattern="\d{4}-\d{2}-\d{2}"><span class="hint">留空＝使用自動偵測的日期。</span></div>
+        </div>
+        <div id="role-map"></div>
+        <div id="pair-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="fig-h" id="figures-section" hidden>
+    <h2 id="fig-h"><span class="n">4</span>分析圖表</h2>
+    <p class="faint">三張圖皆對應目前選取的測量，可匯出 SVG。圖內數值皆由規則引擎輸出，可在逐次表中找到。</p>
+    <figure class="chart" id="fig1"><div id="fig1-chart"></div><figcaption id="fig1-cap"></figcaption><div class="btn-row"><button class="btn" type="button" id="fig1-dl">匯出圖 1（SVG）</button></div></figure>
+    <figure class="chart" id="fig2"><div id="fig2-chart"></div><figcaption id="fig2-cap"></figcaption><div class="btn-row"><button class="btn" type="button" id="fig2-dl">匯出圖 2（SVG）</button></div></figure>
+    <figure class="chart" id="fig3"><div id="fig3-chart"></div><figcaption id="fig3-cap"></figcaption><div class="btn-row"><button class="btn" type="button" id="fig3-dl">匯出圖 3（SVG）</button></div></figure>
+    <h3>逐次判斷（目前測量）</h3>
+    <div id="stroke-table-box"></div>
+  </section>
+
+  <section class="section" aria-labelledby="tab-h" id="table-section" hidden>
+    <h2 id="tab-h"><span class="n">5</span>各次測量的警示統計表</h2>
+    <div id="runs-table-box"></div>
+    <div id="date-summary-box"></div>
+    <div class="btn-row">
+      <button class="btn" type="button" id="dl-runs">匯出測量統計 CSV</button><button class="btn" type="button" id="dl-strokes">匯出逐次判斷 CSV</button><button class="btn" type="button" id="dl-dates">匯出日期彙總 CSV</button><button class="btn" type="button" id="dl-json">匯出完整結果 JSON</button><button class="btn" type="button" id="dl-report">匯出資料品質與限制報告（Markdown）</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="ev-h" id="evidence-section" hidden>
+    <h2 id="ev-h"><span class="n">6</span>研究問題的資料面證據</h2>
+    <p class="faint">只列出統計與事實，不下超出資料的結論。若沒有影片或人工標註，「警示是否與實際動作相符」無法評估。</p>
+    <div id="evidence"></div>
+  </section>
+
+  <section class="section" aria-labelledby="rules-h">
+    <h2 id="rules-h"><span class="n">7</span>警示規則（LiftSync Warning Rules V0.1）</h2>
+    <details open id="rules-details"><summary>規則、公式與參數</summary><div id="rules-box"></div></details>
+  </section>
+
+  <section class="section" aria-labelledby="help-h">
+    <h2 id="help-h"><span class="n">8</span>操作說明</h2>
+    <ol>
+      <li>在「匯入歷史資料」選擇實驗 ZIP（可多個）或個別檔案；也可先按「載入合成示範」熟悉操作。</li>
+      <li>確認各次測量的日期、EMG／IMU 檔案配對與資料有效性（第 3 節）。配對是推測時會標示，可重新指派。</li>
+      <li>在「回放」選日期與測量，按播放或拖曳時間軸；點選警示清單可跳到該時刻。</li>
+      <li>有影片時選擇影片並設定時間偏移；同步狀態永遠標示為「人工設定、未驗證」。</li>
+      <li>在第 4–6 節檢視圖表、統計表與證據，並匯出 CSV／JSON／SVG／報告。</li>
+    </ol>
+    <p class="faint">詳細說明見專案文件 <code>docs/REPLAY.md</code> 與 <code>docs/WARNING_RULES_V0.1.md</code>。</p>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

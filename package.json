@@ -1,8 +1,8 @@
 {
   "name": "liftsync-research-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "LiftSync Research Lab — 實驗資料檢查站與實驗分析頁（V0.1，延續 LiftSync Data Lab v0.1.0）",
+  "description": "LiftSync Research Lab — 實驗資料檢查站與實驗分析頁（V0.2：新增歷史數據回放與警示分析；延續 LiftSync Data Lab v0.1.0）",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -15,6 +15,9 @@
     "fixtures": "node scripts/make-fixtures.mjs",
     "fixtures:research": "node scripts/make-research-fixtures.mjs --upstream ../reference/upstream/web",
     "fixtures:research:check": "node scripts/make-research-fixtures.mjs --upstream ../reference/upstream/web --check",
+    "fixtures:replay": "node scripts/make-replay-fixtures.mjs --upstream ../reference/upstream/web",
+    "fixtures:replay:check": "node scripts/make-replay-fixtures.mjs --upstream ../reference/upstream/web --check",
+    "backtest": "node scripts/historical-backtest.mjs",
     "verify:upstream": "node scripts/verify-upstream.mjs",
     "verify": "node scripts/run-verification.mjs",
     "release": "node scripts/build-release.mjs"

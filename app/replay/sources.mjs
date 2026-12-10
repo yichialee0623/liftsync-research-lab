@@ -265,6 +265,7 @@ export function buildMeasurement(group, parsed, ctx = {}) {
   if (m.validity.emg.status === 'valid' && m.validity.emg.warnings.length) m.validity.emg.status = 'valid_with_warnings';
   if (m.validity.imu.status === 'valid' && m.validity.imu.warnings.length) m.validity.imu.status = 'valid_with_warnings';
   m.rows = { emg: emgCh?.n ?? 0, imu: imuCh?.n ?? 0 };
+  m.device_origin_ms = emgCh?.time.basis === 'device_clock_ms' && emgCh.time.rezeroed ? emgCh.time.origin_raw : null; // 資料時間 0 對應的板端 device_ms（LED 事件換算用）
   if (group.inferred_pairing) m.notes.push('EMG 與 IMU 檔案是依「同資料夾各只有一組」推測配對（檔名不同），請確認；可在匯入畫面重新指派');
   m.inferred_pairing = !!group.inferred_pairing;
   m.duration_s = { emg: lastT(emgCh), imu: lastT(imuCh, imuOffset) };

@@ -1,11 +1,19 @@
 # LiftSync Research Lab
 
-**實驗資料檢查站 ＋ 實驗分析頁** — 國立陽明交通大學醫療設計實驗課程團隊作品 LiftSync 的獨立研究副本。延續 [LiftSync Data Lab v0.1.0](docs/SOURCE_COMMITS.md)（`d8f58a2`），在同一個靜態網站中加入兩個研究工具。**不接手正式產品維護，也不評分任何人的動作。**
+**實驗資料檢查站 ＋ 實驗分析頁 ＋ 歷史數據回放與警示分析** — 國立陽明交通大學醫療設計實驗課程團隊作品 LiftSync 的獨立研究副本。延續 [LiftSync Data Lab v0.1.0](docs/SOURCE_COMMITS.md)（`d8f58a2`），在同一個靜態網站中加入兩個研究工具。**不接手正式產品維護，也不評分任何人的動作。**
 
-- 目前版本：**Research Lab V0.1.0**（分支 `research-lab-v0.1`；`main` 保持 Data Lab v0.1.0）
+- 目前版本：**Research Lab V0.2.0**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
 - 介面：繁體中文，專業術語英文；深色研究介面、橘色識別
 - 技術：原生 HTML／CSS／JavaScript ES modules，**零執行期依賴**；純邏輯與 UI 分離
 - 來源 commit：見 [`docs/SOURCE_COMMITS.md`](docs/SOURCE_COMMITS.md)
+
+## V0.2 新增：歷史數據回放與警示分析
+
+`replay/index.html` — 選日期與測量、EMG＋IMU 雙時間軸同步回放、逐次（stroke）標記、警示清單（點選跳轉）、影片並排與人工時間偏移（標示「未驗證」），規則為 **LiftSync Warning Rules V0.1**（IMU Roll 相對 baseline ±20° 且 ≥ 0.3 s；EMG active median 對 rest P95）。
+命令列 `node scripts/historical-backtest.mjs --input <實驗.zip> --out <資料夾>` 與網頁使用同一組解析層與規則引擎，輸出可重現。
+文件：[`docs/REPLAY.md`](docs/REPLAY.md)（匯入與操作）、[`docs/WARNING_RULES_V0.1.md`](docs/WARNING_RULES_V0.1.md)（規則、公式、參數、V0.2 建議）、[`docs/DATA_QUALITY_AND_LIMITATIONS.md`](docs/DATA_QUALITY_AND_LIMITATIONS.md)。
+
+> **狀態**：2026/12/01、12/04、12/08 的真實實驗 ZIP、影片與截圖尚未取得，**真實歷史回測尚未執行**；目前只有合成資料（日期為虛構）的驗證。「未觸發警示」不代表姿勢正確；警示不是醫療診斷或姿勢錯誤判定。
 
 ## V0.1 內容
 

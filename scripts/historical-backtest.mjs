@@ -15,7 +15,7 @@ import { resolve, join, relative, basename, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { openZip } from '../app/replay/zip.mjs';
 import { analyzeArchive, SOURCES_VERSION } from '../app/replay/sources.mjs';
-import { evaluateRun, runRow, strokeRows, dateSummary, qualityReportMarkdown, alertList, RUN_HEADERS, STROKE_HEADERS, REPORT_VERSION } from '../app/replay/report.mjs';
+import { evaluateRun, runsForExport, runRow, strokeRows, dateSummary, qualityReportMarkdown, alertList, RUN_HEADERS, STROKE_HEADERS, REPORT_VERSION } from '../app/replay/report.mjs';
 import { suggestRoleMap } from '../app/replay/segments.mjs';
 import { RULES_VERSION, ENGINE_VERSION, SPEC_PARAMS, IMPL_PARAMS } from '../app/replay/rules.mjs';
 import { toCSV } from '../app/core/export.mjs';
@@ -61,7 +61,7 @@ write('strokes.csv', toCSV(STROKE_HEADERS, runs.flatMap(strokeRows).map(r => STR
 const ds = dateSummary(runs);
 const DS_H = ['date', 'runs', 'runs_imu_analysable', 'runs_emg_analysable', 'strokes', 'imu_alerts', 'emg_weak_strokes', 'emg_clear_strokes', 'final_none', 'final_imu_alert', 'final_emg_weak', 'final_both', 'final_insufficient'];
 write('date_summary.csv', toCSV(DS_H, ds.map(r => DS_H.map(h => r[h]))));
-const slim = runs.map(r => ({ id: r.id, date: r.date, date_source: r.date_source, measured_at: r.measured_at, dir: r.dir, files: r.files, validity: { emg: { status: r.validity.emg.status, reasons: r.validity.emg.reasons, warnings: r.validity.emg.warnings }, imu: { status: r.validity.imu.status, reasons: r.validity.imu.reasons, warnings: r.validity.imu.warnings } }, exclusions: r.exclusions, segmentation: r.segmentation, axis: r.axis, alerts: alertList(r), result: r.result, label_comparison: r.label_comparison }));
+const slim = runsForExport(runs);
 write('runs.json', JSON.stringify({ schema: 'liftsync-backtest-v0.2', rules_version: RULES_VERSION, runs: slim }, null, 2) + '\n');
 write('quality_report.md', qualityReportMarkdown(runs, { generatedAt: flag('stamp') ? new Date().toISOString() : null, archive: archives.length === 1 ? archives[0] : { name: archives.map(a => a.name).join(', '), sha256: archives.map(a => a.sha256 ?? '—').join(', ') } }) + '\n');
 write('provenance.json', JSON.stringify({ schema: 'liftsync-backtest-provenance-v0.2', rules_version: RULES_VERSION, engine_version: ENGINE_VERSION, sources_version: SOURCES_VERSION, report_version: REPORT_VERSION, spec_params: SPEC_PARAMS, impl_params: IMPL_PARAMS, options: { tz, template_start_s: templateStart, role_map: userRoleMap ? 'file' : 'suggested', date_override: opt('date-override') ?? null, prefer: opt('prefer') ?? null },

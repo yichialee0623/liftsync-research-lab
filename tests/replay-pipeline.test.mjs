@@ -228,3 +228,23 @@ test('單一損壞檔案不影響其他檔案；錯誤列出', async () => {
   const arch = await analyzeArchive({ entries: zz.entries.map(e => ({ path: e.path, size: e.size })), read: p => zz.read(zz.entries.find(e => e.path === p)) });
   assert.ok(arch.errors.length >= 1); assert.equal(arch.measurements.length, 1); assert.equal(arch.measurements[0].validity.imu.usable, true);
 });
+
+// ─── 回放狀態（純函式）─────────────────────────────────────────────────
+import { nearestIndex, sampleAt, phaseAt, liveAt, stepAlert, stepStroke, viewSeries, runDuration, clamp } from '../app/replay/playback.mjs';
+test('回放：最近樣本、資料中斷時回傳 null、階段與警示狀態', async () => {
+  assert.equal(nearestIndex([0, 1, 2, 3], 1.4), 1); assert.equal(nearestIndex([0, 1, 2, 3], 1.6), 2); assert.equal(nearestIndex([], 1), -1); assert.equal(nearestIndex([0, null, 2], 1.2), 2);
+  const s = { t: [0, 0.1, 0.2, 5], v: [1, 2, 3, 4], lines: [2, 3, 4, 5] };
+  assert.equal(sampleAt(s, 0.12, 0.3).v, 2); assert.equal(sampleAt(s, 2.5, 0.3), null, '缺口中間不內插'); assert.equal(sampleAt(null, 1, 1), null);
+  const z = await openZip(zipBytes);
+  const arch = await analyzeArchive({ entries: z.entries.map(e => ({ path: e.path, size: e.size })), read: p => z.read(z.entries.find(e => e.path === p)) });
+  const m = arch.measurements.find(x => x.dir.endsWith('2026-11-21/run2')); const run = evaluateRun(m); const vs = viewSeries(m, run);
+  assert.equal(phaseAt(run.segmentation, 5).phase, 'baseline'); assert.equal(phaseAt(run.segmentation, 33).stroke, 3); assert.equal(phaseAt(run.segmentation, 18).phase, 'rest'); assert.equal(phaseAt(run.segmentation, 500).phase, 'none');
+  const inAlert = liveAt(run, vs, 34.2); assert.equal(inAlert.imu_state.code, 'alert'); assert.ok(Math.abs(inAlert.delta) > 20); assert.equal(inAlert.stroke.final, 'imu_alert');
+  const before = liveAt(run, vs, 12); assert.equal(before.imu_state.code, 'not_in_alert'); assert.match(before.imu_state.zh, /不代表姿勢正確/);
+  assert.ok(before.rms > 0 && before.roll_line >= 2);
+  const al = alertList(run); assert.ok(stepAlert(al, 0, 1) > 33 && stepAlert(al, 34, 1) === null && stepAlert(al, 40, -1) < 34);
+  { const first = stepAlert(al, 0, 1); assert.ok(first > 0); const second = stepAlert(al, first, 1); assert.ok(second === null || second > first, '從跳轉目標再按下一個不可停在原地'); assert.equal(stepAlert(al, first, -1), null); }
+  assert.equal(stepStroke(run, 0, 1), 10); assert.equal(stepStroke(run, 10, 1), 20); assert.equal(stepStroke(run, 10, -1), null);
+  assert.ok(runDuration(vs, run) > 69 && runDuration(vs, run) < 75); assert.equal(clamp(9, 0, 5), 5);
+  const sh = viewSeries(m, evaluateRun(m, { imuOffsetS: 1 })); close(sh.roll.t[10], m.series.roll.t[10] + 1);
+});

@@ -1,0 +1,57 @@
+/* 歷史回放頁（V0.2）專用樣式。沿用 datalab.css 的色彩變數；所有顏色皆為深色背景下對比度 ≥ 4.5:1 的文字色。 */
+.container.wide { max-width: 1280px; }
+.import-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin-bottom: 12px; align-items: start; }
+.stage3 { display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px; gap: var(--gap); align-items: start; margin-bottom: 12px; }
+.pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; min-width: 0; }
+.pane.center { padding: 8px; }
+.pane h3 { margin-bottom: .4em; }
+.pane.left svg { display: block; width: 100%; height: auto; max-width: 220px; margin: 0 auto; }
+.small { font-size: .8rem; }
+dl.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin: 0 0 8px; font-size: .88rem; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-family: var(--mono); overflow-wrap: anywhere; }
+dl.kv dd.wide, dl.kv dt.wide { grid-column: 1 / -1; text-align: left; font-family: var(--font); }
+dl.kv.live dd { color: var(--text); font-weight: 600; }
+.stroke-strip { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 4px 2px; }
+.stroke-strip .btn { min-height: 40px; padding: 0 10px; font-size: .85rem; }
+.stroke-strip .btn[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.playbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; position: sticky; bottom: 8px; z-index: 5; }
+.playbar input[type=range] { flex: 1 1 260px; min-width: 160px; min-height: 44px; accent-color: var(--accent); }
+.playbar output { font-family: var(--mono); font-size: .9rem; min-width: 11ch; text-align: right; color: var(--text); }
+.inline { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .88rem; }
+.inline select { min-height: 40px; }
+.kbd-hint { margin: 6px 2px 14px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.alert-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; max-height: 420px; overflow-y: auto; }
+.alert-list li button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 8px 12px; min-height: 48px; background: var(--surface); border: 1px solid var(--border-strong); border-left-width: 4px; border-radius: 6px; color: var(--text); font: inherit; cursor: pointer; }
+.alert-list li button:hover, .alert-list li button[aria-current="true"] { background: var(--surface-2); border-color: var(--accent); }
+.alert-list li.imu_roll button { border-left-color: var(--danger); } .alert-list li.emg_weak button { border-left-color: var(--warn); }
+.alert-list .t { font-family: var(--mono); font-size: .85rem; color: var(--muted); }
+.alert-list .none { padding: 10px 12px; color: var(--muted); border: 1px dashed var(--border-strong); border-radius: 6px; }
+.video-box { position: relative; background: #000; border: 1px solid var(--border); border-radius: var(--radius); aspect-ratio: 16 / 9; overflow: hidden; }
+.video-box video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.video-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 12px; color: var(--muted); background: rgba(0,0,0,.55); font-size: .9rem; }
+.video-msg[hidden] { display: none; }
+.sync-status { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; font-size: .88rem; }
+.sync-status.none { border-color: var(--border-strong); color: var(--muted); }
+.btn-row.tight { margin: 0; gap: 6px; } .btn-row.tight .btn { min-height: 40px; padding: 0 10px; }
+.anchor-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--surface); }
+.anchor-box summary, #rules-details > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.validity, .validity li, #rules-box, #evidence { overflow-wrap: anywhere; } .validity code, #rules-box code { overflow-wrap: anywhere; white-space: normal; }
+.linkbtn { background: none; border: 0; padding: 0; min-height: 40px; display: inline-flex; align-items: center; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.linkbtn:hover { color: var(--accent-hover); }
+ul.plain { list-style: none; margin: 0 0 1em; padding: 0; display: grid; gap: 4px; }
+.chip.final { background: transparent; }
+table#stroke-table td { min-width: 7em; } td.reasons { min-width: 260px; font-size: .85rem; } td.num, th.num { font-family: var(--mono); text-align: right; white-space: nowrap; } td.strong { font-weight: 700; color: var(--text); }
+tr[aria-current="true"] > th, tr[aria-current="true"] > td { background: var(--accent-soft); }
+figure.chart.scrub svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+svg .stroke-lbl { font-size: 10px; }
+.archive-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.archive-grid .card-lite { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: .88rem; }
+.archive-grid .card-lite h4 { margin: 0 0 4px; font-size: .95rem; }
+.role-table select { min-height: 40px; }
+.evidence h3 { margin-top: 1.2em; } .evidence p { margin-bottom: .6em; }
+@media (max-width: 1100px) { .stage3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stage3 .pane.center { grid-column: 1 / -1; grid-row: 1; } }
+@media (max-width: 760px) { .stage3, .two-col, .import-grid { grid-template-columns: minmax(0, 1fr); } .playbar { position: static; } .playbar input[type=range] { flex-basis: 100%; } .alert-list { max-height: 300px; } }
+@media print { .playbar, .video-pane, .dropzone, #replay-section .btn-row, .kbd-hint { display: none !important; } .stage3 { grid-template-columns: 1fr; } }

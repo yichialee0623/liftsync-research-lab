@@ -1,360 +1,560 @@
 {
  "tool": "playwright-chromium",
  "summary": {
-  "total": 49,
-  "pass": 49,
+  "total": 75,
+  "pass": 75,
   "fail": 0
  },
  "results": [
   {
    "suite": "根路徑 /",
-   "name": "首頁：標題、版本、2 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）",
+   "name": "首頁：標題、版本、3 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）",
    "status": "pass",
-   "ms": 215,
+   "ms": 254,
    "detail": null
   },
   {
    "suite": "根路徑 /",
-   "name": "導覽：選單列出首頁 + 2 研究工具 + 10 模組；每個模組可開啟、可返回首頁",
+   "name": "導覽：選單列出首頁 + 3 研究工具 + 10 模組；每個模組可開啟、可返回首頁",
    "status": "pass",
-   "ms": 7770,
+   "ms": 7370,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "導覽：未知模組編號顯示說明、Esc 關閉選單並還原焦點",
    "status": "pass",
-   "ms": 137,
+   "ms": 142,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 計算器：[1,-1] → 均值 0、MAV 1、RMS 1、樣本 std √2、IQR 1，並有計算過程",
    "status": "pass",
-   "ms": 250,
+   "ms": 227,
    "detail": null
   },
   {
    "suite": "根路徑 /",
    "name": "01 計算器：空輸入、單點、缺值、非法輸入、ADC 模式缺 baseline",
    "status": "pass",
-   "ms": 958,
+   "ms": 873,
    "detail": null
   },
   {
    "suite": "根路徑 /",
-   "name": "01 計算器：範例按鈕、正負互抵說明、匯出 JSON/CSV 帶來源標記",
-   "status": "pass",
-   "ms": 459,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "01 波形：窗長改變 → 窗數／partial／覆蓋率重算；無效窗長有錯誤提示",
-   "status": "pass",
-   "ms": 775,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "01 波形：各範例行為（互抵／近端點／缺樣）與每窗計算過程",
-   "status": "pass",
-   "ms": 743,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "01 波形：匯出窗摘要／原始點 CSV 帶 synthetic 標記；缺值為空欄",
-   "status": "pass",
-   "ms": 380,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "03 姿態：只改 yaw 加速度不變；pitch/roll 往返；零點不覆蓋原值",
-   "status": "pass",
-   "ms": 364,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "03 角速度積分與格式解析（三欄缺值、九欄、錯誤欄數）",
-   "status": "pass",
-   "ms": 449,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "03 單腕 IMU：換一種軀幹姿勢 → device pitch 相同、軀幹不同",
-   "status": "pass",
-   "ms": 435,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "鍵盤：Tab 順序有可見焦點；Enter 開卡片；以鍵盤操作計算器",
-   "status": "pass",
-   "ms": 596,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "所有請求都落在 base path 之下，且沒有外部網路請求",
-   "status": "pass",
-   "ms": 3928,
-   "detail": {
-    "requests": 33
-   }
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "響應式：360/390/768/1440 px × 7 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
-   "status": "pass",
-   "ms": 22014,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "檢查站：載入 14 個合成範例；格式辨識、結論與 manifest 雜湊一致",
-   "status": "pass",
-   "ms": 697,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "檢查站：缺值、時間重置、漏序、近端點、基準變化、通道缺失；觸發條件與問題時段；舊格式「無法評估」",
-   "status": "pass",
-   "ms": 945,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "檢查站：使用者檔案預設來源不明；無法辨識的檔案列出原因；匯出 JSON/CSV 帶來源與雜湊",
-   "status": "pass",
-   "ms": 346,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "分析頁：合成示範 4 回合；描述統計（ddof=1、R-7）；同肌肉同配置比較、不同肌肉分組",
-   "status": "pass",
-   "ms": 918,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "分析頁：拖曳選取與數字輸入新增人工區間；重疊與超出範圍被拒；提示區間分開保存",
-   "status": "pass",
-   "ms": 1659,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "分析頁：舊格式回合無 RMS/MAV；未填肌肉不納入比較；IMU 偏移只在分檔時可設",
-   "status": "pass",
-   "ms": 31041,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "分析頁：匯出統計 CSV、分析設定 JSON（只含雜湊）、SVG；以 SHA-256 還原",
-   "status": "pass",
-   "ms": 2043,
-   "detail": null
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "分析頁：產生報告；列印時只輸出報告；PDF 可產生；修改設定後報告清除",
-   "status": "pass",
-   "ms": 1144,
-   "detail": {
-    "pdf_bytes": 415252
-   }
-  },
-  {
-   "suite": "根路徑 /",
-   "name": "研究工具響應式：390／360 px 載入資料後無全頁橫向溢出",
-   "status": "pass",
-   "ms": 4158,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
-   "name": "首頁：標題、版本、2 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）",
-   "status": "pass",
-   "ms": 140,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
-   "name": "導覽：選單列出首頁 + 2 研究工具 + 10 模組；每個模組可開啟、可返回首頁",
-   "status": "pass",
-   "ms": 7604,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
-   "name": "導覽：未知模組編號顯示說明、Esc 關閉選單並還原焦點",
-   "status": "pass",
-   "ms": 158,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
-   "name": "01 計算器：[1,-1] → 均值 0、MAV 1、RMS 1、樣本 std √2、IQR 1，並有計算過程",
-   "status": "pass",
-   "ms": 285,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
-   "name": "01 計算器：空輸入、單點、缺值、非法輸入、ADC 模式缺 baseline",
-   "status": "pass",
-   "ms": 964,
-   "detail": null
-  },
-  {
-   "suite": "子路徑 /lab/research-lab/",
    "name": "01 計算器：範例按鈕、正負互抵說明、匯出 JSON/CSV 帶來源標記",
    "status": "pass",
    "ms": 451,
    "detail": null
   },
   {
+   "suite": "根路徑 /",
+   "name": "01 波形：窗長改變 → 窗數／partial／覆蓋率重算；無效窗長有錯誤提示",
+   "status": "pass",
+   "ms": 735,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "01 波形：各範例行為（互抵／近端點／缺樣）與每窗計算過程",
+   "status": "pass",
+   "ms": 698,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "01 波形：匯出窗摘要／原始點 CSV 帶 synthetic 標記；缺值為空欄",
+   "status": "pass",
+   "ms": 303,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "03 姿態：只改 yaw 加速度不變；pitch/roll 往返；零點不覆蓋原值",
+   "status": "pass",
+   "ms": 316,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "03 角速度積分與格式解析（三欄缺值、九欄、錯誤欄數）",
+   "status": "pass",
+   "ms": 441,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "03 單腕 IMU：換一種軀幹姿勢 → device pitch 相同、軀幹不同",
+   "status": "pass",
+   "ms": 427,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "鍵盤：Tab 順序有可見焦點；Enter 開卡片；以鍵盤操作計算器",
+   "status": "pass",
+   "ms": 544,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "所有請求都落在 base path 之下，且沒有外部網路請求",
+   "status": "pass",
+   "ms": 4461,
+   "detail": {
+    "requests": 44
+   }
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "響應式：360/390/768/1440 px × 8 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
+   "status": "pass",
+   "ms": 24783,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "檢查站：載入 14 個合成範例；格式辨識、結論與 manifest 雜湊一致",
+   "status": "pass",
+   "ms": 761,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "檢查站：缺值、時間重置、漏序、近端點、基準變化、通道缺失；觸發條件與問題時段；舊格式「無法評估」",
+   "status": "pass",
+   "ms": 810,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "檢查站：使用者檔案預設來源不明；無法辨識的檔案列出原因；匯出 JSON/CSV 帶來源與雜湊",
+   "status": "pass",
+   "ms": 289,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "分析頁：合成示範 4 回合；描述統計（ddof=1、R-7）；同肌肉同配置比較、不同肌肉分組",
+   "status": "pass",
+   "ms": 1030,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "分析頁：拖曳選取與數字輸入新增人工區間；重疊與超出範圍被拒；提示區間分開保存",
+   "status": "pass",
+   "ms": 1765,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "分析頁：舊格式回合無 RMS/MAV；未填肌肉不納入比較；IMU 偏移只在分檔時可設",
+   "status": "pass",
+   "ms": 31019,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "分析頁：匯出統計 CSV、分析設定 JSON（只含雜湊）、SVG；以 SHA-256 還原",
+   "status": "pass",
+   "ms": 2008,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "分析頁：產生報告；列印時只輸出報告；PDF 可產生；修改設定後報告清除",
+   "status": "pass",
+   "ms": 1371,
+   "detail": {
+    "pdf_bytes": 415255
+   }
+  },
+  {
+   "suite": "根路徑 /",
+   "name": "研究工具響應式：390／360 px 載入資料後無全頁橫向溢出",
+   "status": "pass",
+   "ms": 4413,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：載入合成示範 → 3 個日期、7 次測量；匯入摘要列出各類檔案；規則版本標示",
+   "status": "pass",
+   "ms": 765,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：逐次警示——負向觸發、IMU 停更為資料不足、EMG 微弱＋IMU 觸發為雙項警示；警示清單與標準答案一致",
+   "status": "pass",
+   "ms": 1072,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：點選警示跳到該時刻；即時數值顯示 IMU 狀態；未觸發時不宣稱正確",
+   "status": "pass",
+   "ms": 1019,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：播放／暫停、速度、拖曳時間軸、鍵盤、上下一個警示",
+   "status": "pass",
+   "ms": 3293,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：資料不完整時保留可用通道——舊版 EMG 無 RMS 仍分析 IMU；只有 EMG 時 IMU 資料不足但 EMG 仍判定",
+   "status": "pass",
+   "ms": 1284,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：不同日期、不同測量使用同一套規則；各測量有自己的 baseline",
+   "status": "pass",
+   "ms": 2114,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：標註專案——品質標籤不分段；動作／休息標籤經對應後用於分段；改變對應會重新評估",
+   "status": "pass",
+   "ms": 1753,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：圖 1–3 與統計表；匯出 CSV／JSON／Markdown／SVG 內容正確（合成資料檔名帶 SYNTHETIC_）",
+   "status": "pass",
+   "ms": 1231,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放：影片——未同步時明確標示；偏移為人工設定並標示未驗證；跳轉後影片時間 = 資料時間 + 偏移；超出範圍時提示",
+   "status": "pass",
+   "ms": 3256,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "匯入：損壞檔案、zip-slip、僅 IMU 的單檔、手動日期覆寫；錯誤不影響其他檔案",
+   "status": "pass",
+   "ms": 690,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "隱私與安全：回放頁沒有外部請求、不使用 IndexedDB／Web Storage、媒體只來自 blob",
+   "status": "pass",
+   "ms": 1059,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放響應式：載入資料後 1440／768／390／360 px 無全頁橫向溢出；播放列可操作",
+   "status": "pass",
+   "ms": 5296,
+   "detail": null
+  },
+  {
+   "suite": "根路徑 / · Replay V0.2",
+   "name": "回放截圖（1440／390 px）",
+   "status": "pass",
+   "ms": 3418,
+   "detail": {
+    "files": [
+     "replay-stage-1440.png",
+     "replay-figures-1440.png",
+     "replay-table-1440.png",
+     "replay-stage-390.png",
+     "replay-figures-390.png",
+     "replay-table-390.png"
+    ]
+   }
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "首頁：標題、版本、3 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）",
+   "status": "pass",
+   "ms": 161,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "導覽：選單列出首頁 + 3 研究工具 + 10 模組；每個模組可開啟、可返回首頁",
+   "status": "pass",
+   "ms": 7644,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "導覽：未知模組編號顯示說明、Esc 關閉選單並還原焦點",
+   "status": "pass",
+   "ms": 117,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "01 計算器：[1,-1] → 均值 0、MAV 1、RMS 1、樣本 std √2、IQR 1，並有計算過程",
+   "status": "pass",
+   "ms": 212,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "01 計算器：空輸入、單點、缺值、非法輸入、ADC 模式缺 baseline",
+   "status": "pass",
+   "ms": 874,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/",
+   "name": "01 計算器：範例按鈕、正負互抵說明、匯出 JSON/CSV 帶來源標記",
+   "status": "pass",
+   "ms": 404,
+   "detail": null
+  },
+  {
    "suite": "子路徑 /lab/research-lab/",
    "name": "01 波形：窗長改變 → 窗數／partial／覆蓋率重算；無效窗長有錯誤提示",
    "status": "pass",
-   "ms": 768,
+   "ms": 733,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "01 波形：各範例行為（互抵／近端點／缺樣）與每窗計算過程",
    "status": "pass",
-   "ms": 742,
+   "ms": 725,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "01 波形：匯出窗摘要／原始點 CSV 帶 synthetic 標記；缺值為空欄",
    "status": "pass",
-   "ms": 377,
+   "ms": 280,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "03 姿態：只改 yaw 加速度不變；pitch/roll 往返；零點不覆蓋原值",
    "status": "pass",
-   "ms": 416,
+   "ms": 340,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "03 角速度積分與格式解析（三欄缺值、九欄、錯誤欄數）",
    "status": "pass",
-   "ms": 502,
+   "ms": 446,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "03 單腕 IMU：換一種軀幹姿勢 → device pitch 相同、軀幹不同",
    "status": "pass",
-   "ms": 501,
+   "ms": 397,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "鍵盤：Tab 順序有可見焦點；Enter 開卡片；以鍵盤操作計算器",
    "status": "pass",
-   "ms": 632,
+   "ms": 573,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "所有請求都落在 base path 之下，且沒有外部網路請求",
    "status": "pass",
-   "ms": 3949,
+   "ms": 4438,
    "detail": {
-    "requests": 33
+    "requests": 44
    }
   },
   {
    "suite": "子路徑 /lab/research-lab/",
-   "name": "響應式：360/390/768/1440 px × 7 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
+   "name": "響應式：360/390/768/1440 px × 8 頁無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40px",
    "status": "pass",
-   "ms": 22016,
+   "ms": 24562,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "檢查站：載入 14 個合成範例；格式辨識、結論與 manifest 雜湊一致",
    "status": "pass",
-   "ms": 783,
+   "ms": 717,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "檢查站：缺值、時間重置、漏序、近端點、基準變化、通道缺失；觸發條件與問題時段；舊格式「無法評估」",
    "status": "pass",
-   "ms": 941,
+   "ms": 805,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "檢查站：使用者檔案預設來源不明；無法辨識的檔案列出原因；匯出 JSON/CSV 帶來源與雜湊",
    "status": "pass",
-   "ms": 243,
+   "ms": 306,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "分析頁：合成示範 4 回合；描述統計（ddof=1、R-7）；同肌肉同配置比較、不同肌肉分組",
    "status": "pass",
-   "ms": 921,
+   "ms": 988,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "分析頁：拖曳選取與數字輸入新增人工區間；重疊與超出範圍被拒；提示區間分開保存",
    "status": "pass",
-   "ms": 1729,
+   "ms": 1823,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "分析頁：舊格式回合無 RMS/MAV；未填肌肉不納入比較；IMU 偏移只在分檔時可設",
    "status": "pass",
-   "ms": 31136,
+   "ms": 31142,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "分析頁：匯出統計 CSV、分析設定 JSON（只含雜湊）、SVG；以 SHA-256 還原",
    "status": "pass",
-   "ms": 2401,
+   "ms": 2200,
    "detail": null
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "分析頁：產生報告；列印時只輸出報告；PDF 可產生；修改設定後報告清除",
    "status": "pass",
-   "ms": 1158,
+   "ms": 970,
    "detail": {
-    "pdf_bytes": 415278
+    "pdf_bytes": 415237
    }
   },
   {
    "suite": "子路徑 /lab/research-lab/",
    "name": "研究工具響應式：390／360 px 載入資料後無全頁橫向溢出",
    "status": "pass",
-   "ms": 4100,
+   "ms": 3969,
    "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：載入合成示範 → 3 個日期、7 次測量；匯入摘要列出各類檔案；規則版本標示",
+   "status": "pass",
+   "ms": 849,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：逐次警示——負向觸發、IMU 停更為資料不足、EMG 微弱＋IMU 觸發為雙項警示；警示清單與標準答案一致",
+   "status": "pass",
+   "ms": 1122,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：點選警示跳到該時刻；即時數值顯示 IMU 狀態；未觸發時不宣稱正確",
+   "status": "pass",
+   "ms": 1013,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：播放／暫停、速度、拖曳時間軸、鍵盤、上下一個警示",
+   "status": "pass",
+   "ms": 2815,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：資料不完整時保留可用通道——舊版 EMG 無 RMS 仍分析 IMU；只有 EMG 時 IMU 資料不足但 EMG 仍判定",
+   "status": "pass",
+   "ms": 1029,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：不同日期、不同測量使用同一套規則；各測量有自己的 baseline",
+   "status": "pass",
+   "ms": 1657,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：標註專案——品質標籤不分段；動作／休息標籤經對應後用於分段；改變對應會重新評估",
+   "status": "pass",
+   "ms": 1527,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：圖 1–3 與統計表；匯出 CSV／JSON／Markdown／SVG 內容正確（合成資料檔名帶 SYNTHETIC_）",
+   "status": "pass",
+   "ms": 1125,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放：影片——未同步時明確標示；偏移為人工設定並標示未驗證；跳轉後影片時間 = 資料時間 + 偏移；超出範圍時提示",
+   "status": "pass",
+   "ms": 3239,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "匯入：損壞檔案、zip-slip、僅 IMU 的單檔、手動日期覆寫；錯誤不影響其他檔案",
+   "status": "pass",
+   "ms": 679,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "隱私與安全：回放頁沒有外部請求、不使用 IndexedDB／Web Storage、媒體只來自 blob",
+   "status": "pass",
+   "ms": 967,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放響應式：載入資料後 1440／768／390／360 px 無全頁橫向溢出；播放列可操作",
+   "status": "pass",
+   "ms": 5551,
+   "detail": null
+  },
+  {
+   "suite": "子路徑 /lab/research-lab/ · Replay V0.2",
+   "name": "回放截圖（1440／390 px）",
+   "status": "pass",
+   "ms": 3415,
+   "detail": {
+    "files": [
+     "replay-stage-1440.png",
+     "replay-figures-1440.png",
+     "replay-table-1440.png",
+     "replay-stage-390.png",
+     "replay-figures-390.png",
+     "replay-table-390.png"
+    ]
+   }
   },
   {
    "suite": "截圖",
    "name": "桌面／手機截圖（1440、768、390、360 px）",
    "status": "pass",
-   "ms": 17710,
+   "ms": 17869,
    "detail": {
     "files": [
      "home-1440.png",

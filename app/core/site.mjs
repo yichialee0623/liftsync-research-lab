@@ -19,7 +19,7 @@ function menu(activeId) {
     h('a', { href: homeHref(), 'aria-current': activeId === 'home' ? 'page' : null }, h('span', { class: 'num' }, '⌂'), '首頁'),
     h('div', { class: 'menu-group' }, '研究工具'),
     ...TOOLS.map(t => h('a', { href: toolHref(t), 'aria-current': activeId === t.id ? 'page' : null, 'data-tool': t.id },
-      h('span', { class: 'num' }, t.id === 'inspector' ? '◎' : '◆'), h('span', {}, t.short), h('span', { class: 'badge st available' }, '可用'))),
+      h('span', { class: 'num' }, t.id === 'inspector' ? '◎' : t.id === 'replay' ? '▶' : '◆'), h('span', {}, t.short), h('span', { class: 'badge st available' }, '可用'))),
     h('div', { class: 'menu-group' }, '10 個教學與規劃模組'),
     ...MODULES.map(m => h('a', { href: moduleHref(m), 'aria-current': activeId === m.id ? 'page' : null },
       h('span', { class: 'num' }, m.id), h('span', {}, m.short),

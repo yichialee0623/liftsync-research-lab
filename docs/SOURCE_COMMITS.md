@@ -17,3 +17,9 @@
 - 開發分支：`research-lab-v0.1`（自 `d8f58a2` 分出）。`main` 保持 Data Lab v0.1.0 原樣。
 - 教學模組 01、03 的程式與測試保留；只更新產品名稱、選單與 06／07／08 的狀態（改為「部分可用」並連到研究工具）。
 - Data Lab v0.1.0 的交付檔（`deliverables/LiftSync-Data-Lab-v0.1.0.*`）保留不動；Research Lab 交付檔一律以 `LiftSync-Research-Lab-v0.1.0.*` 命名，驗證紀錄也加上產品名前綴。
+
+## V0.2（歷史數據回放與警示分析）
+- 開發分支：`replay-v0.2`，自 `research-lab-v0.1`（`1dacdb1`）分出；`main` 與 `research-lab-v0.1` 均未改動。
+- 上游格式比對沿用 `6347c8f`（未重新抓取）；合成回放資料由上游 `web/serial.mjs`（`9f436e14…`）、`web/dual-core.mjs`（`edfe15af…`）、`web/rowing-cues.mjs`（`5bf8d496…`）唯讀匯入產生，產生前驗證 blob SHA-1。
+- 上游 Repository 與正式網站**未修改**；未推送、未建立 PR、未部署。
+- 交付檔命名 `LiftSync-Research-Lab-v0.2.0.*`，不覆蓋 v0.1.0 交付檔。

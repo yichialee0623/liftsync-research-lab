@@ -55,11 +55,14 @@ export const partialCount = () => MODULES.filter(m => m.status === 'partial').le
 
 /** Research Lab V0.1 研究工具（不屬於 10 個教學模組編號）。 */
 export const TOOLS = Object.freeze([
-  { id: 'inspector', slug: 'research/inspector/index.html', short: '實驗資料檢查站', en: 'Data Inspector', status: 'available',
+  { id: 'inspector', version: 'V0.1', slug: 'research/inspector/index.html', short: '實驗資料檢查站', en: 'Data Inspector', status: 'available',
     purpose: '匯入舊版 EMG、新版 MAV/RMS、IMU 三欄／九欄與 LiftSync Session JSON；檢查缺值、時間重置、漏序、近端點、基準變化與通道缺失，列出觸發條件與問題時段。',
     output: '檢查報告 JSON／CSV（含檔案雜湊、時間基準、單位與參數版次）。缺少必要欄位時顯示「無法評估」。' },
-  { id: 'analysis', slug: 'research/analysis/index.html', short: '實驗分析頁', en: 'Experiment Analysis', status: 'available',
+  { id: 'analysis', version: 'V0.1', slug: 'research/analysis/index.html', short: '實驗分析頁', en: 'Experiment Analysis', status: 'available',
     purpose: '顯示 EMG 與 IMU 時序圖，人工選取動作與休息區間，計算該格式可得的描述統計，比較同肌肉、同配置的不同回合。',
     output: '統計 CSV、分析設定 JSON、圖表 SVG 與可列印成 PDF 的分析報告。人工觀察與提示時間分開保存。' },
+  { id: 'replay', slug: 'replay/index.html', short: '歷史數據回放與警示分析', en: 'Historical Replay & Warning Analysis', status: 'available', version: 'V0.2',
+    purpose: '匯入歷史實驗 ZIP，依日期與測量回放 EMG 與 IMU 時序，顯示每次划船的動作區段，並以 LiftSync Warning Rules V0.1（Roll ±20° 持續 0.3 s；EMG active 對 rest P95）標出警示時間；點選警示即可跳轉，影片可人工設定偏移後並排播放。',
+    output: '各次測量警示統計 CSV／JSON、三張分析圖 SVG、資料品質與限制報告。同步狀態一律標示為人工設定、未驗證。' },
 ]);
 export const PHASE_ROADMAP = Object.freeze({ 'v0.1': '01、03 教學入口＋研究工具（檢查站、分析頁）', 'v0.2': '02、04、05 模擬器', 'v0.3': '06、07、08 真實資料', 'v0.4': '09 門檻', 'v0.5': '10 模型比較', 'v1.0': '研究版本整理' });
