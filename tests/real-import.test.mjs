@@ -122,7 +122,9 @@ test('匯入：無法匯入的原因被列出——損壞 ZIP、非 ZIP、不存
   rmSync(d, { recursive: true, force: true });
 });
 
-test('隱私：私有資料夾在 repo 內但未被 git 忽略 → 拒絕；data-private/ 被忽略；repo 不含任何 data-private 內容', async () => {
+test('隱私：私有資料夾在 repo 內但未被 git 忽略 → 拒絕；data-private/ 被忽略；repo 不含任何 data-private 內容', async t => {
+  // 解壓後的發佈包沒有 .git：此檢查只在 git 工作樹內有意義（匯入工具在無 git 時也會略過同一項檢查）
+  if (spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() !== 'true') return t.skip('不在 git 工作樹內（例如解壓後的發佈包）');
   const bad = join(ROOT, 'tmp-not-ignored-private'); mkdirSync(bad, { recursive: true });
   try { const d = tmp(); writeFileSync(join(d, 'a.zip'), await standinZip(['run1'])); const r = run('--input', join(d, 'a.zip'), '--private', bad); assert.equal(r.status, 2); assert.match(r.stderr, /未被 \.gitignore/); assert.deepEqual(readdirSync(bad), [], '沒有寫入任何檔案'); rmSync(d, { recursive: true, force: true }); }
   finally { rmSync(bad, { recursive: true, force: true }); }
