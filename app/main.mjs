@@ -12,7 +12,7 @@ $('#hero-meta').replaceChildren(
   syntheticBadge());
 
 $('#tool-cards').replaceChildren(...TOOLS.map(t => h('li', { class: 'card available tool', 'data-tool': t.id, 'data-status': 'available' },
-  h('div', { class: 'top' }, h('span', { class: 'no', 'aria-hidden': 'true' }, t.id === 'inspector' ? '◎' : t.id === 'replay' ? '▶' : t.id === 'validation' ? '✓' : '◆'), h('span', { class: 'badge available' }, `可用 · ${t.version ?? 'V0.1'}`)),
+  h('div', { class: 'top' }, h('span', { class: 'no', 'aria-hidden': 'true' }, t.id === 'inspector' ? '◎' : t.id === 'replay' ? '▶' : t.id === 'validation' ? '✓' : t.id === 'results' ? '◉' : '◆'), h('span', { class: 'badge available' }, `可用 · ${t.version ?? 'V0.1'}`)),
   h('h3', {}, h('a', { href: toolHref(t) }, h('span', { class: 'visually-hidden' }, '研究工具：'), t.short)),
   h('span', { class: 'en' }, t.en), h('p', {}, t.purpose), h('p', {}, t.output), h('div', { class: 'foot' }, '開啟工具 →'))));
 

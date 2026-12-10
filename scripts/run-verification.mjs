@@ -82,7 +82,7 @@ writeFileSync(join(RES, 'summary.json'), JSON.stringify(summary, null, 1) + '\n'
 // 6. docs/TEST_RESULTS.md（由實際結果產生）
 const rows = brj.results.map(r => `| ${r.suite} | ${r.status === 'pass' ? '✔' : '✖'} | ${r.name.replaceAll('|', '／')} |`).join('\n');
 const s = summary.steps;
-writeFileSync(join(ROOT, 'docs/TEST_RESULTS.md'), `# 測試結果（LiftSync Research Lab V0.3.1）
+writeFileSync(join(ROOT, 'docs/TEST_RESULTS.md'), `# 測試結果（LiftSync Research Lab V0.4.0）
 
 > 由 \`scripts/run-verification.mjs\` 於 ${summary.started_at} 對 commit \`${commit}\`（工作樹${dirty === '' ? '乾淨' : '有未提交變更'}）實際執行後產生。原始輸出在 \`verification/test-results/\`。
 > **所有驗證只使用合成（SYNTHETIC）資料。** 本環境沒有取得任何已授權的真實量測資料，因此「以已授權資料驗證」尚未執行（見文末）。
@@ -97,7 +97,7 @@ writeFileSync(join(ROOT, 'docs/TEST_RESULTS.md'), `# 測試結果（LiftSync Res
 | 驗證頁用合成範例重現（\`--check\`） | ${s.validation_fixtures.exit === 0 ? '通過' : '失敗'}：${s.validation_fixtures.detail} |
 | CLI 回測可重現（同輸入兩次輸出 \`diff -r\`） | ${s.backtest_repro.exit === 0 ? '通過' : '失敗'}：${s.backtest_repro.detail} |
 | 瀏覽器端到端（Playwright，Chromium ${env.chromium}） | ${s.browser.pass}/${s.browser.total} 通過 |
-| 替代啟動 \`python3 -m http.server\`（冒煙，含四個研究工具） | ${s.python_http_server_smoke.passed} 通過／${s.python_http_server_smoke.failed} 失敗 |
+| 替代啟動 \`python3 -m http.server\`（冒煙，含五個研究工具） | ${s.python_http_server_smoke.passed} 通過／${s.python_http_server_smoke.failed} 失敗 |
 
 ## 瀏覽器測試明細
 同一套測試分別在根路徑 \`/\` 與子路徑 \`/lab/research-lab/\` 各執行一次。
@@ -125,7 +125,7 @@ ${rows}
 - 回放頁：日期／測量選擇、播放／暫停／速度／拖曳／鍵盤、警示清單點選跳轉、上下一個警示、左側姿態與右側即時值、逐次（stroke）狀態、圖 1–3、匯出（CSV／JSON／Markdown／SVG）、影片載入與人工偏移／錨點同步（標示「未驗證」，不宣稱精確同步）、損壞檔案與 zip-slip 的匯入錯誤處理、手動日期覆寫。
 - 可重現：回放用合成範例（含 ZIP）以上游匯出程式產生並 \`--check\` 逐位元比對；CLI 回測兩次輸出相同。
 ### 共用
-- 版面：360／390／768／1440 px × 9 個頁面（含四個研究工具）無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40 px；研究工具與回放頁另在載入資料後檢查。
+- 版面：360／390／768／1440 px × 10 個頁面（含五個研究工具）無全頁橫向溢出、選單不超出視窗、觸控目標 ≥ 40 px；研究工具與回放頁另在載入資料後檢查。
 - 鍵盤：Tab 停駐點皆有可見焦點、Esc 關閉選單並還原焦點。
 - 隔離：所有請求均在 base path 之下、無外部請求；靜態檢查禁用 USB／IndexedDB／Web Storage／inline script／innerHTML；研究純邏輯層不含 DOM。
 

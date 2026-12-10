@@ -35,7 +35,7 @@ function listen(base) {
   return new Promise(res => { const s = createServer({ root: APP, base }); s.listen(0, '127.0.0.1', () => res({ s, origin: `http://127.0.0.1:${s.address().port}` })); });
 }
 const PAGES = [['home', 'index.html'], ['emg', 'modules/01-emg-basics/index.html'], ['imu', 'modules/03-imu-basics/index.html'], ['pending', 'modules/pending.html?id=02'], ['partial', 'modules/pending.html?id=07'],
-  ['inspector', 'research/inspector/index.html'], ['analysis', 'research/analysis/index.html'], ['replay', 'replay/index.html'], ['validation', 'validation/index.html']];
+  ['inspector', 'research/inspector/index.html'], ['analysis', 'research/analysis/index.html'], ['replay', 'replay/index.html'], ['validation', 'validation/index.html'], ['results', 'results/index.html']];
 const VIEWPORTS = [360, 390, 768, 1440];
 
 async function newPage(browser, w = 1440, h = 900, opts = {}) {
@@ -248,17 +248,143 @@ async function validationChecks(U, origin, base, browser) {
   });
 }
 
+async function resultsChecks(U, origin, base, browser) {
+  const { tmpdir } = await import('node:os'); const { mkdtempSync, existsSync } = await import('node:fs'); const { execFileSync } = await import('node:child_process');
+  const tmp = mkdtempSync(resolve(tmpdir(), 'results-test-'));
+  const ready = async page => { await page.goto(U('results/index.html')); await page.click('#rs-demo'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 }); await page.waitForSelector('#rs-emg svg'); };
+  const choose = async (page, date, time) => { await page.selectOption('#rs-date', date); const v = await page.$$eval('#rs-run option', (o, t) => o.find(x => x.textContent.startsWith(t))?.value, time); await page.selectOption('#rs-run', v); await page.waitForTimeout(250); };
+  const t = page => page.inputValue('#rs-scrub').then(Number);
+  const clickChart = async (page, id, frac) => { const svg = page.locator(`#${id} svg`); await svg.evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); const bb = await svg.boundingBox(); const plot = (await svg.getAttribute('data-plot')).split(',').map(Number); const vb = (await svg.getAttribute('viewBox')).split(' ').map(Number);
+    await page.mouse.click(bb.x + ((plot[0] + frac * plot[2]) / vb[2]) * bb.width, bb.y + ((plot[1] + plot[3] / 2) / vb[3]) * bb.height); await page.waitForTimeout(200); };
+
+  await check('訓練成果頁：載入合成示範 → 8 次測量；日期／測量選單；三欄版面（左：人體示意＋傾角＋階段；中：圖表；右：同步數值）與底部播放列', async () => {
+    const page = await newPage(browser); await ready(page);
+    eq(await page.locator('#rs-run option').count() > 0, true); const dates = await page.$$eval('#rs-date option', o => o.map(x => x.value)); eq(dates.join(','), '2026-11-21,2026-11-22,2026-11-23,2026-11-24', '日期選單');
+    for (const sel of ['.rs-left #rs-body svg', '.rs-left .rs-orient', '.rs-left #rs-clock', '.rs-left #rs-phase', '.rs-center #rs-emg svg', '.rs-center #rs-imu svg', '.rs-center #rs-acc svg', '.rs-center #rs-gyro svg', '.rs-center #rs-fields', '.rs-right #rs-rms', '.rs-right #rs-quality', '.rs-right #rs-now', '#rs-transport #rs-play', '#rs-transport #rs-scrub', '#rs-transport #rs-speed', '#rs-transport #rs-prev-alert', '#rs-transport #rs-next-alert', '#rs-transport #rs-strokes']) eq(await page.locator(sel).count(), 1, `缺 ${sel}`);
+    const cols = await page.$$eval('.rs-layout > *', e => e.map(x => Math.round(x.getBoundingClientRect().left))); ok(cols[0] < cols[1] && cols[1] < cols[2], `桌面三欄由左到右 ${cols}`);
+    ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '合成標示'); ok((await page.textContent('#rs-banner')).includes('LiftSync Warning Rules V0.1'), '規則版本');
+    ok((await page.locator('.rs-notes').innerText()).includes('不是姿勢判定') && (await page.locator('.rs-notes').innerText()).includes('不代表肌肉沒有出力') && (await page.locator('.rs-notes').innerText()).includes('不是硬體同步'), '限制聲明');
+    const cap = await page.textContent('.rs-anatomy'); ok(cap.includes('示意') && cap.includes('不是解剖圖'), '人體圖不冒充解剖圖');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：選「2026-11-22 10:00」→ 五次划船區段、警示清單、警示原因；EMG／IMU／加速度／角速度圖共用時間軸', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    eq(await page.locator('#rs-strokes button').count(), 5, '五次划船'); ok((await page.textContent('#rs-overall')).includes('雙項警示'), '整次摘要');
+    const alerts = await page.$$eval('#rs-alert-list button', b => b.map(x => [x.dataset.alert, x.textContent, x.title])); eq(alerts.length, 3); ok(alerts.some(a => a[0].startsWith('imu-') && a[1].includes('IMU 角度偏移提醒') && a[2].includes('持續')) && alerts.some(a => a[0].startsWith('emg-') && a[1].includes('EMG 活動差異提醒') && a[2].includes('active_median')), JSON.stringify(alerts).slice(0, 240));
+    const plots = await page.$$eval('.rs-chart svg[data-plot]', e => e.map(x => x.dataset.plot.split(',').filter((_, i) => [0, 2, 4].includes(i)).join(','))); ok(plots.length === 4 && new Set(plots).size === 1, `共用時間軸 ${[...new Set(plots)]}`);
+    const emg = await page.locator('#rs-emg svg').innerHTML(); ok(emg.includes('active_median') && emg.includes('rest_P95') && emg.includes('#5'), 'EMG 圖含 active_median／rest_P95／動作編號');
+    const imu = await page.locator('#rs-imu svg').innerHTML(); ok(imu.includes('上界 +20°') && imu.includes('下界 −20°'), 'IMU 圖上下界');
+    ok(/baseline/.test(imu) && /stroke-dasharray/.test(imu), 'baseline 與警示區域');
+    const tones = await page.$$eval('#rs-strokes button', b => b.map(x => x.dataset.tone).join(',')); eq(tones, 'green,red,green,gray,red-double', '逐次顏色：綠／紅／綠／灰／雙重紅'); // 合成範例：第 2 次 IMU、第 4 次資料不足、第 5 次雙項
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：點圖／拖曳時間軸 → 同步更新所有讀值；游標貫穿所有圖；右欄顯示 RMS、MAV、baseline、角度、動作階段', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    await clickChart(page, 'rs-emg', 0.3); const t1 = await t(page); ok(t1 > 15 && t1 < 28, `點 EMG 圖 t=${t1}`);
+    ok((await page.textContent('#rs-t')).includes(t1.toFixed(2)), '時間徽章'); const rms = Number(await page.textContent('#rs-rms')); ok(Number.isFinite(rms) && rms > 0, 'RMS');
+    for (const id of ['#rs-emg-cells', '#rs-imu-cells', '#rs-fields']) ok((await page.locator(id).innerText()).replace(/[—\s]/g, '').length > 0, `${id} 有讀值`);
+    const cursors = await page.$$eval('.rs-cursor', l => l.map(x => Number(x.getAttribute('x1')).toFixed(1))); ok(cursors.length === 4 && new Set(cursors).size === 1, `游標同步 ${cursors}`);
+    ok((await page.textContent('#rs-phase')).includes('第'), '階段'); ok(Number.isFinite(Number(await page.textContent('#rs-pitch'))), 'Pitch');
+    await clickChart(page, 'rs-imu', 0.8); const dur = Number(await page.getAttribute('#rs-scrub', 'max')); ok(Math.abs((await t(page)) - 0.8 * dur) < dur * 0.06, `點 IMU 圖 t=${await t(page)} 應≈${0.8 * dur}`);
+    // 動作區段內：active_median／rest_median／rest_P95／ratio
+    await page.click('#rs-strokes button[data-stroke-btn="2"]'); await page.waitForTimeout(200); const kv = await page.locator('#rs-stroke-kv').innerText(); for (const k of ['active_median', 'rest_median', 'rest_P95', 'active/rest ratio', 'EMG 判定', 'IMU 判定']) ok(kv.includes(k), `右欄缺 ${k}`);
+    await page.fill('#rs-scrub', '2'); await page.dispatchEvent('#rs-scrub', 'input'); await page.waitForTimeout(150); ok((await page.locator('#rs-stroke-kv').innerText()).includes('不在動作區段'), '區段外不顯示逐次數值'); ok((await page.textContent('#rs-now')).includes('不在動作區段'), '區段外狀態');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：點警示 → 底部時間軸跳到對應位置；上一個／下一個警示；點划船區段跳到該次動作；警示狀態顏色（綠／黃／紅／紅雙標記／灰）', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    const items = await page.$$eval('#rs-alert-list button', b => b.map(x => Number(x.dataset.jump))); eq(items.length, 3);
+    for (const j of items) { await page.click(`#rs-alert-list button[data-jump="${j}"]`); await page.waitForTimeout(100); ok(Math.abs((await t(page)) - j) < 0.02, `跳到 ${j}，實際 ${await t(page)}`); eq(await page.getAttribute(`#rs-alert-list button[data-jump="${j}"]`, 'aria-current'), 'true'); }
+    await page.fill('#rs-scrub', '0'); await page.dispatchEvent('#rs-scrub', 'input'); await page.click('#rs-next-alert'); ok(Math.abs((await t(page)) - items[0]) < 0.02, '下一個警示'); await page.click('#rs-next-alert'); ok(Math.abs((await t(page)) - items[1]) < 0.02, '再下一個'); await page.click('#rs-prev-alert'); ok(Math.abs((await t(page)) - items[0]) < 0.02, '上一個');
+    await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press(']'); ok(Math.abs((await t(page)) - items[1]) < 0.02, '快捷鍵 ]');
+    const s3 = Number(await page.getAttribute('#rs-strokes button[data-stroke-btn="3"]', 'data-stroke-btn')); await page.click('#rs-strokes button[data-stroke-btn="3"]'); ok(Math.abs((await t(page)) - 30) < 0.5, '拉回 3 的起點 ≈ 30 s'); eq(s3, 3);
+    // 各狀態標籤：雙重紅（第 5 次）、紅（第 2 次）、灰（第 4 次資料不足）、綠（第 1 次）
+    const state = async (n) => { await page.click(`#rs-strokes button[data-stroke-btn="${n}"]`); await page.waitForTimeout(120); return page.$eval('#rs-now .rs-chip', c => [c.dataset.tone, c.textContent]); };
+    const want = { 1: ['green', '未觸發警示'], 2: ['red', 'IMU 角度偏移提醒'], 4: ['gray', '資料不足'], 5: ['red-double', '雙項警示'] };
+    for (const [n, [tone, txt]] of Object.entries(want)) { const [tt, tx] = await state(n); eq(tt, tone, `第 ${n} 次顏色`); ok(tx.includes(txt) && /[○▲◆？]/.test(tx), `第 ${n} 次文字含符號：${tx}`); }
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：播放／暫停、速度、拖曳；播放中時間前進並更新讀值；到結尾自動停止', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    eq(await page.getAttribute('#rs-play', 'aria-pressed'), 'false'); await page.selectOption('#rs-speed', '4'); await page.click('#rs-play'); eq(await page.getAttribute('#rs-play', 'aria-pressed'), 'true'); eq(await page.getAttribute('#rs-play', 'aria-label'), '暫停');
+    await page.waitForTimeout(900); const t1 = await t(page); ok(t1 > 1.5, `4× 播放約 0.9 s 後 t=${t1}`); await page.click('#rs-play'); eq(await page.getAttribute('#rs-play', 'aria-pressed'), 'false'); const t2 = await t(page); await page.waitForTimeout(300); eq(await t(page), t2, '暫停後不再前進');
+    await page.fill('#rs-scrub', '70'); await page.dispatchEvent('#rs-scrub', 'input'); await page.click('#rs-play'); await page.waitForFunction(() => document.querySelector('#rs-play').getAttribute('aria-pressed') === 'false', null, { timeout: 8000 }); ok(await t(page) > 72, '播到結尾自動暫停');
+    await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press('Home'); eq(await t(page), 0, 'Home'); await page.keyboard.press('ArrowRight'); eq(await t(page), 1, '→ +1 s'); await page.keyboard.press(' '); await page.waitForTimeout(150); eq(await page.getAttribute('#rs-play', 'aria-pressed'), 'true', '空白鍵播放'); await page.keyboard.press(' ');
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：資料不足（缺 IMU／缺 RMS）顯示灰色與原因，不顯示成「未觸發」；資料品質面板', async () => {
+    const page = await newPage(browser); await ready(page);
+    const rows = await page.$$eval('#rs-date option', o => o.map(x => x.value)); let sawInsufficient = false, sawOk = false;
+    for (const d of rows) { await page.selectOption('#rs-date', d); const ids = await page.$$eval('#rs-run option', o => o.map(x => x.value));
+      for (const id of ids) { await page.selectOption('#rs-run', id); await page.waitForTimeout(150); const chip = await page.$eval('#rs-overall .rs-chip', c => [c.dataset.tone, c.textContent]); const q = await page.locator('#rs-quality').innerText();
+        if (chip[0] === 'gray') { sawInsufficient = true; ok(q.includes('無效') || q.includes('無此通道') || q.includes('無法建立'), `灰色時品質面板應說明原因：${q.slice(0, 120)}`); ok(!(await page.textContent('#rs-overall')).includes('未觸發警示'), '資料不足不得顯示未觸發'); }
+        if (chip[0] === 'green') sawOk = true; } }
+    ok(sawInsufficient, '合成範例應有資料不足的測量'); ok(sawOk, '合成範例應有未觸發警示的測量');
+    await choose(page, '2026-11-21', '09:00'); const q = await page.locator('#rs-quality').innerText(); for (const k of ['EMG', 'IMU', 'Roll baseline', '動作分段', '不是硬體同步']) ok(q.includes(k), `品質面板缺 ${k}`);
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：影片——選本機影片、手動偏移、與資料時間同步；未驗證的對應一律標示；換測量後影片卸載', async () => {
+    const page = await newPage(browser); await ready(page); await choose(page, '2026-11-22', '10:00');
+    ok((await page.textContent('#rs-sync')).includes('沒有載入影片'), '無影片');
+    let vpath = resolve(tmp, 'v.webm'); try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=80:size=160x90:rate=10', '-c:v', 'libvpx', '-b:v', '60k', '-g', '10', vpath]); } catch { vpath = null; }
+    if (!vpath || !existsSync(vpath)) { noProblems(page); await page.context().close(); return { skipped: '沒有 ffmpeg／libvpx：略過影片播放部分' }; }
+    await page.click('#rs-vid-details > summary'); await page.setInputFiles('#rs-video-file', vpath); await page.waitForFunction(() => document.querySelector('#rs-video').readyState >= 1);
+    ok((await page.textContent('#rs-sync')).includes('未同步'), '載入後預設未同步（不宣稱同步）');
+    await page.fill('#rs-offset', '2'); await page.dispatchEvent('#rs-offset', 'change'); const st = await page.textContent('#rs-sync'); ok(st.includes('人工設定偏移') && st.includes('未驗證'), st);
+    await page.fill('#rs-scrub', '20'); await page.dispatchEvent('#rs-scrub', 'input'); await page.waitForTimeout(400); const v1 = await page.$eval('#rs-video', v => v.currentTime); ok(Math.abs(v1 - 22) < 0.5, `影片時間 = 資料時間 + 2（${v1}）`);
+    await page.click('[data-nudge="1"]'); await page.waitForTimeout(400); const v2 = await page.$eval('#rs-video', v => v.currentTime); ok(Math.abs(v2 - 23) < 0.5, `微調 +1 s（${v2}）`);
+    await page.selectOption('#rs-speed', '2'); await page.click('#rs-play'); await page.waitForTimeout(800); const v3 = await page.$eval('#rs-video', v => v.currentTime); const d3 = await t(page); ok(Math.abs(v3 - (d3 + 3)) < 0.6, `播放中影片跟著資料時間：video ${v3} vs data ${d3}+3`); await page.click('#rs-play');
+    await page.fill('#rs-scrub', '0'); await page.dispatchEvent('#rs-scrub', 'input'); await page.fill('#rs-offset', '-5'); await page.dispatchEvent('#rs-offset', 'change'); await page.waitForTimeout(200); ok((await page.textContent('#rs-video-msg')).includes('早於影片開頭'), '偏移使時刻落在影片之前');
+    await choose(page, '2026-11-21', '09:00'); eq(await page.locator('#rs-video-msg').isVisible(), true, '換測量後影片卸載'); ok((await page.textContent('#rs-sync')).includes('沒有載入影片'));
+    noProblems(page); await page.context().close();
+  });
+
+  await check('訓練成果頁：手機（390／360）與桌面（768／1440）——無橫向溢出、圖表不超出、觸控目標 ≥ 40 px、播放列不遮住整個畫面', async () => {
+    const issues = [];
+    for (const [w, hgt] of [[390, 844], [360, 740], [768, 900], [1440, 900]]) {
+      const page = await newPage(browser, w, hgt); await ready(page); await choose(page, '2026-11-22', '10:00'); await page.waitForTimeout(300);
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, over: [...document.querySelectorAll('.rs-chart svg, .rs-body svg')].filter(s => s.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length, bar: document.querySelector('#rs-transport').getBoundingClientRect().height }));
+      if (m.sw > m.cw) issues.push(`${w}: scrollWidth ${m.sw} > ${m.cw}`); if (m.over) issues.push(`${w}: ${m.over} 張圖超出`); if (m.bar > hgt * 0.34) issues.push(`${w}: 播放列高 ${Math.round(m.bar)} 佔視窗過多`);
+      const small = await page.evaluate(() => [...document.querySelectorAll('#rs-app button, #rs-app select, #rs-app input:not([type=file]), #rs-app summary')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40 && !e.closest('.rs-t-row2 > .rs-strokes') ? true : false; }).map(e => e.id || e.textContent.trim().slice(0, 10)));
+      if (small.length) issues.push(`${w}: 觸控目標過小 ${small.slice(0, 4)}`);
+      await page.click('#rs-alert-list button >> nth=0'); if ((await t(page)) < 1) issues.push(`${w}: 點警示沒有跳轉`);
+      await clickChart(page, 'rs-emg', 0.5); { const dur = Number(await page.getAttribute('#rs-scrub', 'max')); if (Math.abs((await t(page)) - 0.5 * dur) > dur * 0.06) issues.push(`${w}: 點圖時間 ${await t(page)} 應≈${0.5 * dur}`); }
+      await page.evaluate(() => window.scrollTo(0, document.querySelector('.rs-heading').getBoundingClientRect().top + scrollY - 70)); await page.waitForTimeout(150);
+      await page.screenshot({ path: resolve(SHOTS, `results-${w}.png`), fullPage: false });
+      noProblems(page); await page.context().close();
+    }
+    eq(issues.join('; '), '', '訓練成果頁響應式問題');
+  });
+
+  await check('訓練成果頁：匯入防呆——壞檔、非 ZIP、cnn_predictions.json 略過不當成錯誤、清除全部；公開網站不提供真實資料入口', async () => {
+    const page = await newPage(browser); await page.goto(U('results/index.html'));
+    eq(await page.locator('#rs-real').isVisible(), false, '沒有 --private 索引時不顯示真實資料按鈕');
+    await page.setInputFiles('#rs-file', [{ name: 'fake.zip', mimeType: 'application/zip', buffer: Buffer.from('this is not a zip file') }]); await page.waitForFunction(() => /匯入失敗/.test(document.querySelector('#rs-status').textContent)); eq(await page.locator('#rs-app').isVisible(), false);
+    await page.setInputFiles('#rs-file', [{ name: 'demo.zip', mimeType: 'application/zip', buffer: readFileSync(resolve(APP, 'data/synthetic/validation/SYNTHETIC_validation_demo_v0.3.1.zip')) }, { name: 'cnn_predictions.json', mimeType: 'application/json', buffer: Buffer.from('{"predictions":[]}') }]);
+    await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 }); ok((await page.textContent('#rs-skipped')).includes('cnn_predictions.json'), '略過說明'); eq(await page.locator('#rs-archive .notice.danger').count(), 0, '不列為錯誤');
+    eq(await page.locator('#rs-import').evaluate(d => d.open), false, '載入後匯入區收合'); await page.click('#rs-imp-h'); await page.click('#rs-clear'); eq(await page.locator('#rs-app').isVisible(), false); ok((await page.textContent('#rs-status')).includes('已清除'));
+    ok(!page.requests.some(u => u.includes('__private__')), '沒有 ?real=1 時不探測私有資料路徑');
+    noProblems(page); await page.context().close();
+  });
+}
+
 async function suite(label, origin, base, browser) {
   currentSuite = label;
   const U = p => origin + base + p;
   console.log(`\n## ${label}  ${U('')}`);
 
-  await check('首頁：標題、版本、4 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
+  await check('首頁：標題、版本、5 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.3.1'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
-    eq(await page.locator('.card[data-tool]').count(), 4, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '第四入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    eq(await page.locator('.card[data-tool]').count(), 5, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,results,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '驗證頁入口'); ok((await page.locator('.card[data-tool=results]').innerText()).includes('訓練成果回放'), '訓練成果回放入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
     eq(await page.locator('.card[data-module][data-status=partial]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '06,07,08');
@@ -266,9 +392,9 @@ async function suite(label, origin, base, browser) {
     noProblems(page); await page.context().close();
   });
 
-  await check('導覽：選單列出首頁 + 4 研究工具 + 10 模組；每個模組可開啟、可返回首頁', async () => {
+  await check('導覽：選單列出首頁 + 5 研究工具 + 10 模組；每個模組可開啟、可返回首頁', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
-    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 15, '選單連結'); eq(await page.locator('.menu .panel a[data-tool]').count(), 4, '研究工具連結');
+    await page.click('.menu > summary'); eq(await page.locator('.menu .panel a').count(), 16, '選單連結'); eq(await page.locator('.menu .panel a[data-tool]').count(), 5, '研究工具連結');
     for (let i = 1; i <= 10; i++) {
       const id = String(i).padStart(2, '0');
       await page.goto(U('')); await page.waitForSelector('.card'); await page.click(`.card[data-module="${id}"] h3 a`);
@@ -453,6 +579,7 @@ async function suite(label, origin, base, browser) {
   await researchChecks(U, browser);
   await replayChecks(U, origin, base, browser);
   await validationChecks(U, origin, base, browser);
+  await resultsChecks(U, origin, base, browser);
 }
 
 

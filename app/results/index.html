@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex">
+<title>訓練成果回放 — LiftSync Research Lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../styles/datalab.css">
+<link rel="stylesheet" href="../styles/replay.css">
+<link rel="stylesheet" href="../styles/results.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header id="site-header"></header>
+<main id="main" class="container wide">
+  <nav class="crumbs no-print" aria-label="路徑"><a href="../index.html">首頁</a> / 研究工具 / 訓練成果回放</nav>
+
+  <section class="rs-import" aria-labelledby="rs-imp-h">
+    <details id="rs-import" open>
+      <summary id="rs-imp-h">匯入實驗資料（真實 ZIP 只在本機瀏覽器處理，不上傳、不保存）</summary>
+      <div class="rs-import-body">
+        <div class="dropzone" id="rs-drop" tabindex="-1">
+          <strong>把實驗 ZIP（可一次選多個）拖曳到這裡，或按下方選擇</strong>
+          <span class="faint">匯入後以日期／時間選單切換，不必重新匯入。ZIP 在記憶體中讀取，不解壓到磁碟。</span>
+          <input type="file" id="rs-file" aria-label="選擇歷史實驗 ZIP 或 CSV／JSON／影片檔" multiple accept=".zip,.csv,.json,.txt,.mp4,.m4v,.mov,.webm,.mkv">
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="rs-demo">載入合成示範（非人體資料）</button>
+          <button class="btn" type="button" id="rs-real" hidden>載入本機真實範例（data-private，核對 SHA-256）</button>
+          <button class="btn" type="button" id="rs-clear">清除全部</button>
+        </div>
+        <p class="status-line" id="rs-status" role="status" aria-live="polite"></p>
+        <div id="rs-archive"></div>
+        <p class="faint small">公開網站只內含合成示範；真實人體實驗資料請自行在本機匯入，或以 <code>node scripts/serve.mjs --root app --private data-private</code> 啟動後按「載入本機真實範例」。</p>
+      </div>
+    </details>
+  </section>
+
+  <div id="rs-app" hidden>
+    <div class="rs-heading">
+      <div><span class="rs-eyebrow">訓練成果 · 歷史數據回放</span><h1>這次實驗，身體怎麼動？</h1></div>
+      <div class="rs-pickers">
+        <div class="field"><label for="rs-date">實驗日期</label><select id="rs-date"></select></div>
+        <div class="field"><label for="rs-run">測量（依資料 metadata 的開始時間）</label><select id="rs-run"></select></div>
+      </div>
+    </div>
+    <div class="rs-banner" id="rs-banner" role="note"></div>
+
+    <section class="rs-status" aria-label="本次測量的警示摘要">
+      <div class="rs-status-main"><span class="rs-label">LiftSync Warning Rules V0.1</span><div id="rs-overall"></div><p class="faint small" id="rs-overall-note"></p></div>
+      <div class="rs-alerts"><span class="rs-label">警示時間（點選跳到該時刻）</span><ul class="rs-alert-list" id="rs-alert-list"></ul></div>
+    </section>
+
+    <section class="rs-layout" aria-label="訓練成果回放">
+      <article class="rs-left" aria-label="感測位置與目前姿態">
+        <div class="rs-title"><span class="rs-eyebrow">TRAINING VIEW</span><h2>坐姿划船</h2></div>
+        <div class="rs-card rs-anatomy"><div class="rs-mini"><span>感測位置示意</span><span class="rs-tag">示意</span></div><div id="rs-body" class="rs-body"></div><div class="rs-label-box"><span>EMG 貼片</span><strong>位置示意</strong></div><p class="rs-cap">紅色為肌群位置示意（自繪簡圖，不是解剖圖，也不是即時量測值）；實際貼片位置以實驗紀錄為準。</p></div>
+        <div class="rs-card rs-orient"><div id="rs-orient-sym" class="rs-orient-sym"></div><div class="rs-orient-read"><span>裝置相對傾角</span><div><strong id="rs-pitch">—</strong><span> ° Pitch</span></div><small id="rs-roll">Roll —°</small><small id="rs-delta">Δ Roll（相對 baseline）—°</small></div></div>
+        <div class="rs-ctx"><div><span>時間</span><strong id="rs-clock">00:00.0</strong></div><div><span>目前階段</span><strong id="rs-phase">—</strong></div></div>
+      </article>
+
+      <div class="rs-center">
+        <div class="rs-sig-head"><div><h2>同一刻，訊號如何變化？</h2><p class="faint small">各圖使用相同時間範圍與游標；點圖或拖曳下方時間軸即可定位。</p></div><span class="rs-time" id="rs-t">t = 0.00 s</span></div>
+        <section class="rs-card rs-sig" aria-label="EMG RMS 時序圖"><div id="rs-emg" class="rs-chart"></div><div class="rs-foot"><span>RMS 表示訊號幅度，不是肌力百分比。</span><strong id="rs-emg-n">—</strong></div></section>
+        <section class="rs-card rs-sig" aria-label="IMU Pitch／Roll 時序圖"><div id="rs-imu" class="rs-chart"></div>
+          <div class="rs-fields" id="rs-fields" aria-label="IMU 即時欄位"></div>
+          <div class="rs-foot"><span>裝置相對角度；不是脊椎節段角度，Roll 軸向未確認前不等同人體後仰角度。</span><strong id="rs-imu-n">—</strong></div></section>
+        <section class="rs-card rs-sig" aria-label="IMU 加速度"><div id="rs-acc" class="rs-chart"></div></section>
+        <section class="rs-card rs-sig" aria-label="IMU 角速度"><div id="rs-gyro" class="rs-chart"></div></section>
+      </div>
+
+      <aside class="rs-right" aria-label="同步數值">
+        <div class="rs-r-head"><h2>同步數值</h2><span class="rs-tag" id="rs-mode">游標處</span></div>
+        <div class="rs-card rs-primary"><div><span>肌電訊號 · RMS</span><span class="rs-tag" id="rs-src">—</span></div><div class="rs-big"><strong id="rs-rms">—</strong><span>ADC counts</span></div><p class="faint small" id="rs-rms-note"></p></div>
+        <div class="rs-grid" id="rs-emg-cells"></div>
+        <p class="rs-flags" title="韌體回報：每 32 次讀取中，ADC ≤ 10／≥ 1000 的樣本數">低端 ≤10 <b id="rs-le10">—</b>　高端 ≥1000 <b id="rs-ge1000">—</b></p>
+        <h3 class="rs-h3">IMU 角度</h3>
+        <div class="rs-grid" id="rs-imu-cells"></div>
+        <h3 class="rs-h3">資料品質</h3>
+        <div id="rs-quality" class="rs-quality"></div>
+        <h3 class="rs-h3">目前警示狀態</h3>
+        <div id="rs-now" class="rs-now" aria-live="off"></div>
+        <dl class="rs-kv" id="rs-stroke-kv"></dl>
+        <p class="rs-note" id="rs-note">ADC 單位；RMS 與 MAV 為訊號幅度。原始最值與端點計數依韌體提供。</p>
+      </aside>
+    </section>
+
+    <section class="rs-transport" id="rs-transport" aria-label="回放控制">
+      <div class="rs-t-row">
+        <button class="rs-play" type="button" id="rs-play" aria-label="播放" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="rs-play-ico" d="m8 5 11 7-11 7Z"/></svg></button>
+        <div class="rs-seek"><input id="rs-scrub" type="range" min="0" max="70" step="0.01" value="0" aria-label="回放時間（秒）"><div><span id="rs-cur">00:00.0</span><span id="rs-end">00:00.0</span></div></div>
+        <label class="rs-speed" for="rs-speed">速度<select id="rs-speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+      <div class="rs-t-row2">
+        <button class="btn" type="button" id="rs-prev-alert" title="上一個警示（[）">⏮ 警示</button>
+        <button class="btn" type="button" id="rs-next-alert" title="下一個警示（]）">警示 ⏭</button>
+        <div class="rs-strokes" id="rs-strokes" role="group" aria-label="各次划船區段（點選跳到該次動作）"></div>
+      </div>
+    </section>
+    <p class="faint small rs-keys">快捷鍵：空白鍵 播放／暫停 ・ ←／→ ±1 s（Shift：±0.1 s）・ [／] 上／下一個警示 ・ Home／End</p>
+
+    <section class="rs-video" id="rs-video-sec" aria-labelledby="rs-vid-h">
+      <details id="rs-vid-details">
+        <summary id="rs-vid-h">影片（選用）：選擇本機影片並手動設定時間偏移</summary>
+        <div class="rs-vid-grid">
+          <div class="video-box"><video id="rs-video" muted playsinline preload="auto" aria-label="實驗影片（與資料同步播放）"></video><div class="video-msg" id="rs-video-msg">尚未載入影片</div></div>
+          <div>
+            <p class="sync-status none" id="rs-sync" role="status" aria-live="polite">影片同步：沒有載入影片。</p>
+            <div class="controls">
+              <div class="field"><label for="rs-video-pick">影片來源</label><select id="rs-video-pick"></select></div>
+              <div class="field"><label for="rs-video-file">或選擇本機影片檔</label><input type="file" id="rs-video-file" accept="video/*,.mp4,.mov,.webm,.m4v"></div>
+              <div class="field"><label for="rs-offset">影片時間偏移（s）　video_t = data_t + 偏移</label><input type="number" id="rs-offset" step="0.05" value="0" inputmode="decimal"></div>
+              <div class="field"><span class="lbl">微調</span><div class="btn-row tight"><button class="btn" type="button" data-nudge="-1">−1 s</button><button class="btn" type="button" data-nudge="-0.1">−0.1</button><button class="btn" type="button" data-nudge="0.1">+0.1</button><button class="btn" type="button" data-nudge="1">+1 s</button><button class="btn" type="button" id="rs-offset-reset">重設</button></div></div>
+            </div>
+            <p class="faint small">偏移是人工設定、未驗證：請在畫面上自行核對事件是否對得上；沒有人工標註或可靠的時間對應前，不能據此宣稱姿勢解讀已驗證。更完整的錨點校正與姿勢標註請用「歷史實驗數據驗證」頁。</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="rs-notes" aria-label="限制與說明">
+      <div class="notice warn" role="note"><strong>這是工程警示，不是姿勢判定。</strong>「未觸發警示」不代表姿勢正確；「EMG 活動差異提醒」只表示該次動作的 RMS 中位數沒有高於休息區間的 P95，<strong>不代表肌肉沒有出力</strong>。EMG 與 IMU 為兩條獨立序列，時間差<strong>不是硬體同步</strong>。沒有影片人工標註時，不宣稱準確率、靈敏度或特異度。</div>
+      <p class="faint small">規則（Warning Rules V0.1，與「歷史數據回放」頁相同引擎）：IMU＝Roll 相對初始靜止 baseline 超過 ±20° 並持續 ≥ 0.3 s；EMG＝每次動作的 RMS 中位數（active_median）對對應休息區間的 RMS P95（rest_P95）。要把某個警示追溯到原始檔案列號與時間戳，請用<a href="../validation/index.html">歷史實驗數據驗證</a>頁；要調整門檻做敏感度實驗，請用<a href="../replay/index.html">歷史數據回放</a>頁的 Sandbox。</p>
+    </section>
+  </div>
+</main>
+<footer id="site-footer"></footer>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>

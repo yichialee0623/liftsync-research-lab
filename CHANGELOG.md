@@ -2,6 +2,21 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Research Lab 0.4.0] — 訓練成果回放（原站版面）· 分支 `replay-v0.2`
+
+### Added
+- 新頁面 `results/index.html`「訓練成果回放」：沿用 LiftSync 原站「訓練成果」頁的操作方式與三欄版面（左：人體感測位置示意、裝置傾角、動作階段；中：EMG RMS、IMU Pitch／Roll／加速度／角速度共用時間軸；右：同步數值、資料品質、目前警示狀態；底部：播放控制、速度、上下一個警示、每次划船區段），把示意資料換成實驗數據並套用 Warning Rules V0.1（綠／黃／紅／紅雙標記／灰）。
+- 日期與測量選單（時間取自 metadata）；點選警示跳到對應時間；選用本機影片與手動偏移（一律標示未驗證）；`?real=1` 時可從本機 `--private` 伺服器載入真實範例（核對 SHA-256）。
+- `app/results/{model,charts,view,main}.mjs`、`app/styles/results.css`、`docs/RESULTS_REPLAY.md`、`tests/results.test.mjs` 與瀏覽器測試。
+
+### Changed
+- `app/replay/sources.mjs`：`m.series` **新增**額外序列（EMG baseline、raw_min／max、count_*、加速度、角速度；沒有該欄為 null）；既有序列與所有規則結果不變（單元測試核對）。
+- 首頁新增第 4 個研究工具入口；版本 0.3.1 → 0.4.0。
+- 「歷史實驗數據驗證」頁：功能不變。
+
+### Not changed
+- `app/replay/rules.mjs`（Warning Rules V0.1）與引擎版本：未修改。
+
 ## [Research Lab 0.3.1] — 歷史實驗數據驗證 · 分支 `replay-v0.2`
 
 ### Added

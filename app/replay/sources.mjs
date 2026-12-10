@@ -253,7 +253,10 @@ export function buildMeasurement(group, parsed, ctx = {}) {
   // 序列（分析時間軸 = EMG 時間軸；IMU 以 imu_offset_s 平移，預設 0 且標示未驗證）
   const rms = seriesOf(emgCh, 'rms_adc');
   const roll = seriesOf(imuCh, 'roll', imuOffset);
-  m.series = { rms, roll, pitch: seriesOf(imuCh, 'pitch', imuOffset), mav: seriesOf(emgCh, 'mav_adc'), emg_adc: seriesOf(emgCh, 'emg_adc'), difference: seriesOf(emgCh, 'difference') };
+  m.series = { rms, roll, pitch: seriesOf(imuCh, 'pitch', imuOffset), mav: seriesOf(emgCh, 'mav_adc'), emg_adc: seriesOf(emgCh, 'emg_adc'), difference: seriesOf(emgCh, 'difference'),
+    // V0.4：訓練成果回放頁顯示用的其他實際存在欄位（沒有該欄就是 null；不影響任何規則計算）
+    emg_baseline: seriesOf(emgCh, 'baseline'), raw_min: seriesOf(emgCh, 'raw_min'), raw_max: seriesOf(emgCh, 'raw_max'), count_le10: seriesOf(emgCh, 'count_le10'), count_ge1000: seriesOf(emgCh, 'count_ge1000'),
+    ax: seriesOf(imuCh, 'ax_g', imuOffset), ay: seriesOf(imuCh, 'ay_g', imuOffset), az: seriesOf(imuCh, 'az_g', imuOffset), gx: seriesOf(imuCh, 'gx_dps', imuOffset), gy: seriesOf(imuCh, 'gy_dps', imuOffset), gz: seriesOf(imuCh, 'gz_dps', imuOffset) };
   m.axis = axisInfo(emgCh, imuCh, imuOffset, sess ? 'session' : 'separate_files', ann);
   m.validity = {
     emg: channelValidity('emg', emgDs && emgCh ? emgDs : (emgItem ? emgItem.dataset : null), rms),

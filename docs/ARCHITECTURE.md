@@ -90,3 +90,15 @@ app/data/synthetic/validation/           SYNTHETIC_validation_demo_v0.3.1.zip、
 - 沒有第二套警示計算：頁面的 V0.1 與自訂結果都由 `sandbox.evaluateSandbox` 取得（預設參數與 `rules.mjs` 逐項相同，單元測試核對）。
 - 純邏輯模組不碰 DOM／fetch；靜態測試強制檢查，並禁止 `innerHTML`／`eval`／Web Storage／IndexedDB。
 
+## Research Lab V0.4 增加的部分（訓練成果回放）
+```
+app/results/
+  model.mjs   純邏輯：prepareRun（呼叫 replay/report.evaluateRun）、readoutAt（某時刻讀值＋逐次 active／rest 數值）、警示狀態、資料品質、日期分組
+  charts.mjs  純邏輯：EMG／IMU／加速度／角速度圖（charts-svg 節點樹，共用 xMax 與邊界）
+  view.mjs    DOM 元件：人體示意（自繪）、傾角示意、讀值格、狀態標籤
+  main.mjs    頁面控制：匯入、選單、三欄更新、播放、影片、本機真實範例（?real=1）
+  index.html  頁面；CSP 同回放頁
+app/styles/results.css
+```
+- 沒有第二套警示計算：警示、逐次判定、跳轉目標全部來自 `replay/report` 與 `replay/playback`。
+- `replay/sources.mjs` 只新增額外序列（baseline、raw_min／max、count_*、加速度、角速度），不影響規則。
