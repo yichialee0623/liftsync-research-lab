@@ -2,6 +2,18 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Unreleased] — 本機私有真實資料匯入
+
+### Added
+- `scripts/import-real-data.mjs`：原樣唯讀保存、SHA-256 索引（`raw-index.json`／`raw-SHA256SUMS.txt`）、`--verify`、日期以資料內容核對（`match`／`mismatch_*`／`unverified`）、欄位／時間基準／取樣頻率盤點、V0.1 規則回測（不調整門檻）、規則結果推得的標籤建議、`replay-catalog.json`、`import-report.md`；私有資料夾在 git 專案內但未被忽略時拒絕寫入。
+- `scripts/serve.mjs --private <dir>`：以 `/__private__/` 唯讀提供本機私有資料（只限 127.0.0.1；預設關閉）。
+- 回放頁「本機真實範例」：偵測索引、範例選單（主要／待確認／額外）、載入時重新計算 SHA-256（不一致即拒絕該檔並標示）、`REAL EXPERIMENT`／`SYNTHETIC` 徽章、標籤與狀態、原始資料索引表、匯出檔名 `REAL_`／`MIXED_`。
+- `docs/REAL_DATA_IMPORT.md`、`docs/examples/catalog.example.json`。
+
+### Changed
+- 匯出的 `source` 欄：非合成資料為 `REAL EXPERIMENT`（原 `real_declared_unverified`）。
+- 重新分析（載入更多來源）時以測量 key 保留目前選取的測量（原本以序號 id，可能指到別筆）。
+
 ## [Research Lab 0.2.0] — 2026-12-10 · 分支 `replay-v0.2`
 
 ### Added

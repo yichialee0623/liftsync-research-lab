@@ -20,7 +20,7 @@
     <div class="tags" id="tags"></div>
     <p class="lead">把歷史實驗的 EMG 與 IMU 時序放在同一條時間軸上回放，顯示每次划船的動作區段，並以 <strong>LiftSync Warning Rules V0.1</strong> 標出警示觸發時間；點選警示即可跳到該時刻，若有影片可並排播放。</p>
     <div class="notice warn" role="note"><strong>這是工程警示，不是姿勢判定。</strong>「未觸發警示」不代表姿勢正確；「EMG 活動差異不明顯」不代表肌肉沒有出力；Roll 是裝置相對角度，穿戴位置與座標對應確認前不稱為軀幹傾斜角；EMG 以 ADC counts 表示，不是肌肉力量。這些結果不是醫療診斷。</div>
-    <div class="notice info" role="note"><strong>資料處理範圍：</strong>檔案只在此分頁的記憶體中處理，不上傳、不寫入瀏覽器儲存空間；影片以本機物件網址播放。匯出的統計表不含原始量測值或影片。</div>
+    <div class="notice info" role="note"><strong>資料處理範圍：</strong>檔案只在此分頁的記憶體中處理，不上傳、不保存、不寫入瀏覽器儲存空間（真實人體實驗資料只在本機處理，載入「本機真實範例」時只向 127.0.0.1 的本機伺服器讀取）；影片以本機物件網址播放。匯出的統計表不含原始量測值或影片。</div>
   </div>
 
   <section class="section" aria-labelledby="imp-h">
@@ -32,7 +32,14 @@
           <span class="faint">可一次選多個；ZIP 會在記憶體中讀取（不解壓到磁碟），影片只在需要時才取出。</span>
           <input type="file" id="file-input" aria-label="選擇歷史實驗檔案（ZIP、CSV、JSON、影片）" multiple accept=".zip,.csv,.json,.txt,.mp4,.m4v,.mov,.webm,.mkv">
         </div>
-        <div class="btn-row"><button class="btn" type="button" id="load-demo">載入合成示範（3 個虛構日期、7 次測量）</button><button class="btn" type="button" id="clear-all">清除全部</button></div>
+        <div class="btn-row"><button class="btn" type="button" id="load-demo">載入合成示範（3 個虛構日期、7 次測量）</button><button class="btn" type="button" id="clear-all">清除全部</button><button class="btn" type="button" id="real-detect">偵測本機真實範例</button></div>
+        <div id="real-box" class="real-box" hidden>
+          <h3>本機真實範例 <span class="badge real">REAL EXPERIMENT 真實實驗</span></h3>
+          <p class="faint small" id="real-note"></p>
+          <div class="controls"><div class="field"><label for="real-select">範例選單</label><select id="real-select"></select></div></div>
+          <div class="btn-row"><button class="btn" type="button" id="real-load">載入選取的範例</button><button class="btn" type="button" id="real-load-all">載入全部本機真實範例</button></div>
+          <div id="real-problems"></div>
+        </div>
       </div>
       <div class="field"><label for="tz-select">日期換算時區</label><select id="tz-select"><option value="Asia/Taipei" selected>Asia/Taipei（UTC+8，與上游紀錄顯示一致）</option><option value="UTC">UTC</option></select><span class="hint">metadata／session 的 started_at 是 UTC 時間；跨日的測量會因時區而差一天。可在下方逐次手動指定日期。</span></div>
     </div>

@@ -1,0 +1,12 @@
+{
+  "note": "範例：請把 match 改成你的 ZIP 檔名片段（或 sha256:前綴）。expected 是你「預期」的日期時間，工具會拿它與資料內容（metadata／Session 的 started_at）核對，不是拿檔名。label 只能填你自己判斷的標籤；留 null 則只顯示由規則結果推得的「建議標籤」。此檔不含任何量測資料，但請不要把填好的版本提交到公開 repo。",
+  "entries": [
+    { "match": "<ZIP 檔名片段 1>", "expected": "2026-12-08T17:28", "category": "main", "label": null },
+    { "match": "<ZIP 檔名片段 2>", "expected": "2026-12-08T17:33", "category": "main", "label": null },
+    { "match": "<ZIP 檔名片段 3>", "expected": "2026-12-08T17:57", "category": "main", "label": null },
+    { "match": "<ZIP 檔名片段 4>", "expected": "2026-12-04T23:21", "category": "main", "label": null },
+    { "match": "<ZIP 檔名片段 5>", "expected": "2026-12-01T21:00", "category": "check_first", "label": null, "note": "先檢查資料品質，再決定是否納入" },
+    { "match": "<ZIP 檔名片段 6>", "expected": "2026-12-01T21:36", "category": "extra", "label": null, "note": "額外測試資料" }
+  ],
+  "label_vocabulary": ["穩定參考案例", "IMU 角度偏移案例", "EMG 活動差異不明顯案例", "姿態變化案例", "資料品質異常案例"]
+}

@@ -15,6 +15,9 @@
 
 > **狀態**：2026/12/01、12/04、12/08 的真實實驗 ZIP、影片與截圖尚未取得，**真實歷史回測尚未執行**；目前只有合成資料（日期為虛構）的驗證。「未觸發警示」不代表姿勢正確；警示不是醫療診斷或姿勢錯誤判定。
 
+### 本機真實資料匯入（私有）
+`node scripts/import-real-data.mjs --input <ZIP>...` 把真實實驗 ZIP **原樣、唯讀**保存到 `data-private/`（git 忽略、不進發佈包）、建立 SHA-256 索引、核對日期（以資料內容為準）、以 V0.1 規則回測；`node scripts/serve.mjs --root app --private data-private` 後，回放頁的「本機真實範例」選單可直接切換日期與測量。細節：[`docs/REAL_DATA_IMPORT.md`](docs/REAL_DATA_IMPORT.md)。**真實資料不要上傳、推送或部署。**
+
 ## V0.1 內容
 
 | 頁面 | 狀態 | 說明 |

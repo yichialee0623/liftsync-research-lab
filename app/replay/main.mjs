@@ -1,7 +1,8 @@
 // 歷史數據回放與警示分析：匯入 → 解析 → 規則 → 回放。
 // 狀態只存在記憶體；不使用 IndexedDB／Web Storage；檔案與影片不上傳。
 import { h, $, clear, onWidth } from '../core/dom.mjs';
-import { mountChrome, researchBadge, syntheticBadge } from '../core/site.mjs';
+import { mountChrome, researchBadge } from '../core/site.mjs';
+import { sha256Hex } from '../research/sha256.mjs';
 import { APP_VERSION } from '../domain/provenance.mjs';
 import { openZip, ZipError } from './zip.mjs';
 import { analyzeArchive, rebuildMeasurement, classifyName, ledGroups } from './sources.mjs';
@@ -10,7 +11,7 @@ import { suggestRoleMap, SEGMENT_SOURCES, SEGMENT_SOURCE_ZH, ROLE_ZH } from './s
 import { liveAt, stepAlert, jumpTarget, JUMP_LEAD_S, stepStroke, clamp, viewSeries, runDuration } from './playback.mjs';
 import * as sync from './sync.mjs';
 import { RULES_VERSION, SPEC_PARAMS } from './rules.mjs';
-import { rollChart, rmsChart, combinedFigure, poseGauge, addCursor, mapper, strokeTable, runsTable, validityPanel, validityText, rulesPanel, statusChip, FINAL_STYLE, COLORS, num } from './views.mjs';
+import { rollChart, rmsChart, combinedFigure, poseGauge, addCursor, mapper, strokeTable, runsTable, validityPanel, validityText, kindBadge, catalogText, rawIndexPanel, STATUS_ZH, rulesPanel, statusChip, FINAL_STYLE, COLORS, num } from './views.mjs';
 import { downloadCSV, download, downloadSVG, stamp } from '../research/ui.mjs';
 import { toCSV } from '../core/export.mjs';
 
@@ -19,14 +20,85 @@ $('#tags').replaceChildren(h('span', { class: 'badge available' }, '可用 · V0
 $('#rules-box').replaceChildren(rulesPanel());
 
 // ─── 狀態 ────────────────────────────────────────────────────────────
-const S = { sources: [], arch: null, runs: [], sel: null, t: 0, dur: 0, playing: false, speed: 1, raf: 0, last: 0, cursors: [], view: null, videos: new Map(), videoDur: null, tz: 'Asia/Taipei', blobUrl: null };
+const S = { sources: [], arch: null, runs: [], sel: null, t: 0, dur: 0, playing: false, speed: 1, raf: 0, last: 0, cursors: [], view: null, videos: new Map(), videoDur: null, tz: 'Asia/Taipei', blobUrl: null, catalog: null, verify: new Map() };
 const say = (msg, err = false) => { const el = $('#status'); el.textContent = msg; el.classList.toggle('err', err); };
 const cur = () => S.runs.find(r => r.id === S.sel) ?? null;
 const isDemo = () => S.sources.length > 0 && S.sources.every(s => s.demo);
-const prefix = () => (S.runs.length && S.runs.every(r => r.run.synthetic) ? 'SYNTHETIC_' : 'PRIVATE_');
+const prefix = () => (!S.runs.length || S.runs.every(r => r.run.synthetic) ? 'SYNTHETIC_' : S.runs.some(r => r.run.synthetic) ? 'MIXED_' : 'REAL_');
 const VIDEO_MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska' };
 const mimeOf = path => VIDEO_MIME[path.split('.').pop().toLowerCase()] ?? 'video/mp4';
 const fsize = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(0) + ' KB');
+
+
+// ─── 本機真實範例（data-private/；只在本機伺服器以 --private 啟動時存在）──────────
+const catLabel = c => c?.label ?? (c?.tags?.length ? `${c.tags[0]}（建議）` : '未分類');
+function shaState(c) { const files = c.data_files; return { ok: files.filter(f => S.verify.get(f.path)?.ok).length, bad: files.filter(f => S.verify.get(f.path) && !S.verify.get(f.path).ok).length, total: files.length }; }
+function decorate(r) {
+  const c = S.catalog?.measurements.find(x => x.dir === r.m.dir && S.sources.some(s => s.catalog_id === x.id)) ?? null;
+  r.cat = c; r.run.catalog = c ? { id: c.id, label: c.assigned_label, tags: c.suggested_tags, status: c.status, status_reasons: c.status_reasons, date_check: c.date_check.status, sha: shaState(c) } : null;
+}
+function catBadges(r) {
+  const c = r?.cat; if (!c) return [];
+  const sha = shaState(c), out = [];
+  if (c.assigned_label) out.push(h('span', { class: 'badge user', title: '人工指定的標籤' }, c.assigned_label));
+  for (const t of c.suggested_tags) out.push(h('span', { class: 'badge', title: '由 V0.1 規則結果機械推得，未經人工確認' }, `建議：${t}`));
+  out.push(h('span', { class: `badge ${c.status === 'ok' ? '' : 'research'}`, title: c.status_reasons.join('；') }, STATUS_ZH[c.status] ?? c.status));
+  out.push(h('span', { class: `badge ${sha.bad ? 'sha-bad' : 'sha-ok'}`, role: sha.bad ? 'alert' : null }, sha.bad ? `SHA-256 不一致 ${sha.bad} 個` : `SHA-256 核對：${sha.ok}/${sha.total} 一致`));
+  return out;
+}
+const PRIV = p => new URL('../__private__/' + p, import.meta.url);
+async function sha256Of(buf) {
+  if (globalThis.crypto?.subtle) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { /* 非安全環境時退回純 JS */ } }
+  return sha256Hex(new Uint8Array(buf));
+}
+async function fetchVerified(f) {
+  const res = await fetch(PRIV(f.stored_path), { cache: 'no-store' }); if (!res.ok) throw new Error(`HTTP ${res.status}（${f.path}）`);
+  const buf = await res.arrayBuffer(), actual = await sha256Of(buf), ok = actual === f.sha256;
+  S.verify.set(f.path, { ok, expected: f.sha256, actual, bytes: buf.byteLength });
+  if (!ok) throw new Error(`SHA-256 與索引不一致，已拒絕載入：${f.path}`);
+  return buf;
+}
+function addRemoteSource(item) {
+  if (S.sources.some(s => s.catalog_id === item.id)) return false;
+  const have = new Set(S.sources.flatMap(s => s.entries.map(e => e.path)));
+  const files = [...item.data_files, ...item.videos].filter(f => !have.has(f.path)), by = new Map(files.map(f => [f.path, f]));
+  S.sources.push({ name: item.archive.name, demo: false, kind: 'remote', catalog_id: item.id, size: files.reduce((a, f) => a + f.bytes, 0), skipped: [], entries: files.map(f => ({ path: f.path, size: f.bytes, last_modified: null })),
+    read: async p => new Uint8Array(await fetchVerified(by.get(p))), blob: async p => new Blob([await fetchVerified(by.get(p))], { type: mimeOf(p) }) });
+  return true;
+}
+function renderReal() {
+  const c = S.catalog, box = $('#real-box'); box.hidden = false;
+  $('#real-note').textContent = `已偵測到本機私有資料索引（${c.measurements.length} 筆可匯入、${c.excluded.length} 筆無法匯入）。資料由本機伺服器唯讀提供，不上傳、不保存；載入時重新計算 SHA-256 並與索引比對。`;
+  const sel = $('#real-select'); clear(sel);
+  const groups = new Map();
+  for (const m of c.measurements) { const g = { main: '主要範例', check_first: '先檢查資料品質，再決定是否納入', extra: '額外測試資料' }[m.category] ?? '其他'; if (!groups.has(g)) groups.set(g, h('optgroup', { label: g })); groups.get(g).append(h('option', { value: m.id }, `${m.date ?? '日期不明'} ${m.measured_at ?? ''} · ${catLabel({ label: m.assigned_label, tags: m.suggested_tags })} · ${m.kind === 'SYNTHETIC' ? 'SYNTHETIC' : 'REAL'} · ${STATUS_ZH[m.status]}`)); }
+  for (const g of groups.values()) sel.append(g);
+  const pr = $('#real-problems'); clear(pr);
+  if (c.excluded.length || c.problems.length) pr.append(h('div', { class: 'notice warn', role: 'note' }, h('strong', {}, '無法匯入／被略過：'), h('ul', { class: 'plain' }, c.problems.slice(0, 30).map(p => h('li', {}, `${p.input}：${p.reason}`)))));
+}
+async function detectCatalog(quiet = false) {
+  try {
+    const res = await fetch(PRIV('replay-catalog.json'), { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const c = await res.json(); if (c.schema !== 'liftsync-replay-catalog-v1') throw new Error('索引格式不符');
+    S.catalog = c; renderReal(); if (!quiet) say(`偵測到本機真實範例索引：${c.measurements.length} 筆。`);
+  } catch (e) { if (!quiet) say(`沒有偵測到本機真實範例（${e.message}）。請先執行 node scripts/import-real-data.mjs --input <ZIP>，再用 node scripts/serve.mjs --root app --private data-private 啟動。`, true); }
+}
+async function loadReal(ids) {
+  const items = S.catalog.measurements.filter(m => ids.includes(m.id)); if (!items.length) return;
+  say(`載入 ${items.length} 筆本機真實範例並核對 SHA-256…`);
+  try {
+    for (const it of items) addRemoteSource(it);
+    await analyze();
+    const first = S.runs.find(r => r.cat && r.cat.id === items[0].id); if (first) selectRun(first.id);
+    const bad = S.runs.filter(r => r.cat && shaState(r.cat).bad).length;
+    say(`已載入 ${S.runs.filter(r => r.cat).length} 筆本機真實範例；SHA-256 核對${bad ? `：${bad} 筆不一致` : '全部一致'}。`, !!bad);
+  } catch (e) { say(`載入失敗：${e.message}`, true); }
+}
+$('#real-detect').addEventListener('click', () => detectCatalog(false));
+$('#real-load').addEventListener('click', () => { const v = $('#real-select').value; if (v) loadReal([v]); });
+$('#real-load-all').addEventListener('click', () => loadReal(S.catalog.measurements.map(m => m.id)));
+if (new URLSearchParams(location.search).get('real') === '1') detectCatalog(true);
 
 // ─── 匯入 ────────────────────────────────────────────────────────────
 async function addSource(file, { demo = false } = {}) {
@@ -49,18 +121,18 @@ async function importFiles(files) {
 async function analyze() {
   const entries = S.sources.flatMap(s => s.entries);
   const owner = new Map(S.sources.flatMap(s => s.entries.map(e => [e.path, s])));
-  const prev = new Map(S.runs.map(r => [r.m.key, r.opts]));
+  const prev = new Map(S.runs.map(r => [r.m.key, r.opts])), prevKey = cur()?.m.key ?? null;
   const arch = await analyzeArchive({ entries, read: p => owner.get(p).read(p), zipName: S.sources.map(s => s.name).join(', '), tz: S.tz });
   S.arch = arch; S.owner = owner;
   S.runs = arch.measurements.map(m => { const opts = prev.get(m.key) ?? { templateStartS: 0, roleMap: suggestRoleMap(m.annotation_matches?.[0]?.labels) }; return { id: m.id, m, opts, run: evaluateRun(m, opts) }; });
-  S.runs.forEach(r => { r.series = viewSeries(r.m, r.run); });
+  S.runs.forEach(r => { r.series = viewSeries(r.m, r.run); decorate(r); });
   renderArchive();
   const hasRuns = S.runs.length > 0;
   for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section']) $('#' + id).hidden = !hasRuns;
   if (!hasRuns) { say(arch.errors.length ? `沒有可解析的 EMG／IMU 資料；${arch.errors.length} 個檔案無法解析（見下方列表）。` : '沒有找到可解析的 EMG／IMU 資料。', true); return; }
   say(`找到 ${S.runs.length} 次測量、${new Set(S.runs.map(r => r.run.date)).size} 個日期。${arch.errors.length ? `${arch.errors.length} 個檔案無法解析。` : ''}`);
   renderTables(); renderSelectors();
-  const keep = S.sel && S.runs.some(r => r.id === S.sel) ? S.sel : null;
+  const keep = prevKey ? S.runs.find(r => r.m.key === prevKey)?.id ?? null : null;
   selectRun(keep ?? firstRunOfFirstDate());
 }
 const firstRunOfFirstDate = () => [...S.runs].sort((a, b) => String(a.run.date).localeCompare(String(b.run.date)) || a.id.localeCompare(b.id))[0].id;
@@ -86,7 +158,7 @@ function renderSelectors() {
 }
 function renderRunSelect(date) {
   const rs = $('#run-select'); clear(rs);
-  for (const r of S.runs.filter(x => (x.run.date ?? '（日期不明）') === date)) rs.append(h('option', { value: r.id }, `${r.run.name}${r.run.synthetic ? '（合成）' : ''}${r.run.measured_at ? ' · ' + r.run.measured_at : ''}`));
+  for (const r of S.runs.filter(x => (x.run.date ?? '（日期不明）') === date)) rs.append(h('option', { value: r.id }, r.cat ? `${r.run.measured_at ?? '—'} · ${catLabel(r.run.catalog)} · REAL · ${STATUS_ZH[r.cat.status] ?? ''}` : `${r.run.name}${r.run.synthetic ? '（合成）' : ''}${r.run.measured_at ? ' · ' + r.run.measured_at : ''}`));
 }
 $('#date-select').addEventListener('change', e => { renderRunSelect(e.target.value); selectRun($('#run-select').value); });
 $('#run-select').addEventListener('change', e => selectRun(e.target.value));
@@ -100,7 +172,7 @@ function selectRun(id) {
 }
 function reevaluate(opts) { // 設定變更 → 重新評估目前測量（保留目前時間）
   const r = cur(); if (!r) return; const t = S.t;
-  r.opts = { ...r.opts, ...opts }; r.run = evaluateRun(r.m, r.opts); r.series = viewSeries(r.m, r.run);
+  r.opts = { ...r.opts, ...opts }; r.run = evaluateRun(r.m, r.opts); r.series = viewSeries(r.m, r.run); decorate(r);
   S.dur = Math.max(1, runDuration(r.series, r.run)); renderRun(); renderTables(); setT(Math.min(t, S.dur));
 }
 
@@ -108,8 +180,9 @@ function reevaluate(opts) { // 設定變更 → 重新評估目前測量（保�
 let gauge = null; const live = {};
 function renderRun() {
   const { run, m } = cur();
-  $('#run-badges').replaceChildren(h('span', { class: 'badge' }, `EMG：${validityText(run.validity.emg)}`), h('span', { class: 'badge' }, `IMU：${validityText(run.validity.imu)}`), run.synthetic ? syntheticBadge() : h('span', { class: 'badge private' }, '使用者資料 · 未驗證'),
-    h('span', { class: 'badge' }, `分段：${run.segmentation.source ? SEGMENT_SOURCE_ZH[run.segmentation.source].split('（')[0] : '無'}`));
+  $('#run-badges').replaceChildren(h('span', { class: 'badge' }, `EMG：${validityText(run.validity.emg)}`), h('span', { class: 'badge' }, `IMU：${validityText(run.validity.imu)}`), kindBadge(run),
+    h('span', { class: 'badge' }, `分段：${run.segmentation.source ? SEGMENT_SOURCE_ZH[run.segmentation.source].split('（')[0] : '無'}`),
+    ...catBadges(cur()));
   $('#scrub').max = String(S.dur.toFixed(2));
   // 左：姿態
   gauge = poseGauge(); $('#gauge').replaceChildren(gauge.root);
@@ -123,7 +196,7 @@ function renderRun() {
   const row = (k, id, wide) => { lv.append(h('dt', { class: wide ? 'wide' : null }, k), h('dd', { id, class: wide ? 'wide' : null }, '—')); live[id] = lv.lastChild; };
   row('資料時間 t', 'lv-t'); row('階段', 'lv-phase'); row('EMG RMS（ADC counts）', 'lv-rms'); row('Δroll（°）', 'lv-delta'); row('本次 active_median', 'lv-am'); row('本次 rest_P95', 'lv-p95'); row('active/rest', 'lv-ratio'); row('EMG 判定', 'lv-emg', true); row('IMU 判定', 'lv-imu', true); row('最終狀態', 'lv-final', true);
   renderCharts(); renderAlerts(); renderStrokeStrip(); renderSettings(); renderFigures(); renderVideoPane();
-  $('#validity').replaceChildren(validityPanel(run));
+  $('#validity').replaceChildren(validityPanel(run), ...[rawIndexPanel(cur().cat, S.verify)].filter(Boolean));
   renderEvidence();
 }
 function chartWidth(id) { return Math.max(320, $(id).clientWidth || 640); }
@@ -355,7 +428,7 @@ for (const ev of ['dragenter', 'dragover']) dz.addEventListener(ev, e => { e.pre
 for (const ev of ['dragleave', 'drop']) dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); });
 dz.addEventListener('drop', async e => { await importFiles([...(e.dataTransfer?.files ?? [])]); });
 $('#tz-select').addEventListener('change', async e => { S.tz = e.target.value; if (S.sources.length) await analyze(); });
-$('#clear-all').addEventListener('click', () => { pause(); for (const v of S.videos.values()) if (v.url) URL.revokeObjectURL(v.url); S.videos.clear(); S.sources = []; S.runs = []; S.sel = null; S.arch = null; $('#video').removeAttribute('src'); clear($('#archive-summary'));
+$('#clear-all').addEventListener('click', () => { pause(); for (const v of S.videos.values()) if (v.url) URL.revokeObjectURL(v.url); S.videos.clear(); S.verify.clear(); S.sources = []; S.runs = []; S.sel = null; S.arch = null; $('#video').removeAttribute('src'); clear($('#archive-summary'));
   for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section']) $('#' + id).hidden = true; say('已清除全部資料與影片。'); });
 $('#load-demo').addEventListener('click', async () => {
   say('載入合成示範…');

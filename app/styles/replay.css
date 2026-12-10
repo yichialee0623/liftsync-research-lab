@@ -55,3 +55,10 @@ svg .stroke-lbl { font-size: 10px; }
 @media (max-width: 1100px) { .stage3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stage3 .pane.center { grid-column: 1 / -1; grid-row: 1; } }
 @media (max-width: 760px) { .stage3, .two-col, .import-grid { grid-template-columns: minmax(0, 1fr); } .playbar { position: static; } .playbar input[type=range] { flex-basis: 100%; } .alert-list { max-height: 300px; } }
 @media print { .playbar, .video-pane, .dropzone, #replay-section .btn-row, .kbd-hint { display: none !important; } .stage3 { grid-template-columns: 1fr; } }
+
+/* 本機真實範例 */
+.badge.real { border-color: var(--warn); color: var(--warn); font-weight: 650; letter-spacing: .02em; }
+.real-box { margin-top: var(--gap); padding: 12px 14px; border: 1px solid var(--warn); border-radius: var(--radius); background: var(--surface); }
+.real-box h3 { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sha-ok { color: var(--ok); } .sha-bad { color: var(--danger); font-weight: 650; }
+.raw-index td, .raw-index th { overflow-wrap: anywhere; } .raw-index code { white-space: normal; overflow-wrap: anywhere; font-size: .78rem; }

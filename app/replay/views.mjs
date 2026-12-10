@@ -171,12 +171,26 @@ export function strokeTable(run, { onJump } = {}) {
   return h('div', { class: 'table-wrap' }, h('table', { id: 'stroke-table' }, h('caption', {}, `逐次判斷（${run.name}）。EMG 單位 ADC counts；IMU 為相對 baseline 的 Roll（度）。`),
     h('thead', {}, h('tr', {}, th('次數'), th('動作區間 s'), th('休息區間 s'), th('active_median'), th('rest_median'), th('rest_P95'), th('active/rest'), th('EMG 判定'), th('最大 |Δroll| °'), th('超標時間 s'), th('IMU 判定'), th('最終狀態'))), h('tbody', {}, rows)));
 }
+export const kindBadge = r => r.synthetic ? h('span', { class: 'badge synthetic', title: '合成資料：非人體量測' }, 'SYNTHETIC') : h('span', { class: 'badge real', title: '真實實驗資料（使用者提供；本機處理，不上傳、不保存）' }, 'REAL EXPERIMENT');
+export const STATUS_ZH = { ok: '已匯入', review: '待確認', excluded: '無法匯入' };
+export const catalogText = c => [c.label ? `標籤：${c.label}（人工指定）` : c.tags?.length ? `建議標籤：${c.tags.join('、')}（規則結果推得，未經人工確認）` : null, STATUS_ZH[c.status] ?? c.status].filter(Boolean).join('｜');
+/** 原始資料索引：每個檔案的位元組、SHA-256 與核對結果。 */
+export function rawIndexPanel(cat, verify) {
+  if (!cat) return null;
+  const rows = cat.data_files.map(f => { const v = verify.get(f.path); return h('tr', {}, h('th', { scope: 'row' }, h('code', {}, f.path.split('/').slice(1).join('/'))), h('td', { class: 'num' }, String(f.bytes)), h('td', {}, h('code', {}, f.sha256)), h('td', { class: v?.ok ? 'sha-ok' : 'sha-bad' }, v ? (v.ok ? '✓ 一致' : '✖ 不一致') : '未核對')); });
+  const dc = cat.date_check;
+  return h('div', { class: 'raw-index' }, h('h3', {}, '原始資料索引與 SHA-256 核對'),
+    h('p', { class: 'faint small' }, `來源 ZIP：${cat.archive.name}（SHA-256 `, h('code', {}, cat.archive.sha256), '）。原始檔案唯讀保存，未改檔名與欄位名。'),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'compact' }, h('caption', {}, `${cat.id}：資料檔 SHA-256（瀏覽器載入時重新計算並與索引比對）`), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, '檔案'), h('th', { scope: 'col' }, '位元組'), h('th', { scope: 'col' }, 'SHA-256'), h('th', { scope: 'col' }, '核對'))), h('tbody', {}, rows))),
+    h('p', {}, `日期核對：${{ match: '資料內容與預期相符', unverified: '未能由資料內容確認', mismatch_date: '日期與預期不符', mismatch_time: '時間與預期差距過大' }[dc.status] ?? dc.status}`, dc.reasons.length ? `（${dc.reasons.join('；')}）` : ''),
+    cat.status_reasons.length ? h('ul', { class: 'plain' }, cat.status_reasons.map(x => h('li', {}, x))) : null);
+}
 export function runsTable(runs, selectedId, { onSelect }) {
   const body = runs.map(r => {
     const c = r.result.counts;
     return h('tr', { 'data-run': r.id, 'aria-current': r.id === selectedId ? 'true' : null },
       h('td', {}, r.date ?? '？', h('div', { class: 'faint small' }, DATE_SOURCE_ZH[r.date_source] ?? r.date_source ?? '')), h('td', { class: 'num' }, r.measured_at ?? '—'),
-      h('th', { scope: 'row' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => onSelect(r.id) }, r.name), r.synthetic ? h('span', { class: 'badge synthetic' }, 'SYNTHETIC') : null),
+      h('th', { scope: 'row' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => onSelect(r.id) }, r.name), kindBadge(r), r.catalog ? h('div', { class: 'faint small' }, catalogText(r.catalog)) : null),
       h('td', {}, validityText(r.validity.emg)), h('td', {}, validityText(r.validity.imu)),
       h('td', { class: 'reasons' }, r.exclusions.length ? h('ul', { class: 'plain' }, r.exclusions.map(x => h('li', {}, h('span', { class: 'faint' }, `[${x.scope}] `), x.zh))) : '無'),
       h('td', { class: 'num strong' }, String(c.imu_alerts)), h('td', { class: 'num strong' }, String(c.emg_weak_strokes)),

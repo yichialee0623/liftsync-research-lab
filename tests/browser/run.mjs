@@ -3,7 +3,7 @@
 // 用法：node tests/browser/run.mjs [--out verification/test-results] [--shots verification/screenshots] [--root app]
 // 會同時啟動兩個靜態伺服器：根路徑 "/" 與子路徑 "/lab/research-lab/"，兩者各跑一次完整測試。
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../../scripts/serve.mjs';
@@ -605,6 +605,54 @@ async function replayChecks(U, origin, base, browser) {
     const out = page.requests.filter(u => !u.startsWith(origin + base) && !u.startsWith('data:') && !u.startsWith('blob:')); eq(out.join(','), '', '外部請求');
     const csp = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content'); ok(csp.includes("media-src 'self' blob:") && !csp.includes('unsafe') && !/https?:/.test(csp), csp);
     noProblems(page); await page.context().close();
+  });
+
+
+  await check('本機真實範例：偵測索引、範例選單分組、載入後 REAL EXPERIMENT／標籤／SHA-256 核對；與 SYNTHETIC 並存且可切換', async () => {
+    const { spawnSync } = await import('node:child_process'); const { createServer: mk } = await import('../../scripts/serve.mjs'); const { writeFileSync: wf, chmodSync } = await import('node:fs');
+    const { standinZip } = await import('../lib/standin.mjs');
+    const priv = resolve(tmp, 'priv-real'), zip = resolve(tmp, 'exp_2026-11-21_0900.zip'), catf = resolve(tmp, 'catalog.json');
+    wf(zip, await standinZip(['run1', 'run2']));
+    wf(catf, JSON.stringify({ entries: [{ match: 'exp_run2', expected: '2026-11-21T09:10', category: 'check_first', label: 'IMU 角度偏移案例' }, { match: 'exp_run1', expected: '2026-11-21T09:00', category: 'main', label: '穩定參考案例' }] }));
+    const imp = spawnSync('node', [resolve(HERE, '../../scripts/import-real-data.mjs'), '--input', zip, '--catalog', catf, '--private', priv], { encoding: 'utf8' }); eq(imp.status, 0, imp.stdout + imp.stderr);
+    const srv = mk({ root: APP, base: '/', privateDir: priv }); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const o = `http://127.0.0.1:${srv.address().port}`;
+    try {
+      const page = await newPage(browser); await page.goto(`${o}/replay/index.html`);
+      eq(await page.locator('#real-box').isVisible(), false, '預設不顯示、也不主動讀取私有資料'); await page.click('#real-detect'); await page.waitForSelector('#real-box:not([hidden])');
+      const opts = await page.$$eval('#real-select option', e => e.map(x => x.textContent)); eq(opts.length, 2); ok(opts.every(t => t.includes('REAL')), '選單標示 REAL'); ok(opts.some(t => t.includes('穩定參考案例')) && opts.some(t => t.includes('IMU 角度偏移案例')), opts.join());
+      const labels = await page.$$eval('#real-select optgroup', g => g.map(x => x.label)); ok(labels.includes('主要範例') && labels.includes('先檢查資料品質，再決定是否納入'), labels.join());
+      // 保留合成資料：先載入合成示範，再載入真實範例
+      await page.click('#load-demo'); await waitStatus(page, /找到 7 次測量/); await page.click('#real-load-all'); await waitStatus(page, /已載入 2 筆本機真實範例；SHA-256 核對全部一致/);
+      ok(await page.$$eval('#date-select option', o2 => o2.length) === 3, '日期仍是 3 個（真實資料與合成資料同日期並存）'); await page.selectOption('#date-select', '2026-11-21');
+      const names = await page.$$eval('#run-select option', e => e.map(x => x.textContent)); eq(names.length, 4, '2 合成＋2 真實'); eq(names.filter(n => n.includes('REAL')).length, 2); ok(names.some(n => n.includes('穩定參考案例')), names.join('|'));
+      const tbl = await page.locator('#runs-table').innerText(); ok(tbl.includes('SYNTHETIC') && tbl.includes('REAL EXPERIMENT'), '表格同時標示兩種來源');
+      eq(await page.$$eval('#runs-table tbody tr', r => r.filter(x => x.querySelector('.badge.real')).length), 2); eq(await page.$$eval('#runs-table tbody tr', r => r.filter(x => x.querySelector('.badge.synthetic')).length), 7);
+      const realIdx = names.findIndex(n => n.includes('穩定參考案例')); await page.selectOption('#run-select', { index: realIdx }); await page.waitForTimeout(100);
+      const badges = await page.locator('#run-badges').innerText(); for (const k of ['REAL EXPERIMENT', '穩定參考案例', 'SHA-256 核對：']) ok(badges.includes(k), `badge 含 ${k}：${badges}`); ok(!badges.includes('SYNTHETIC'), '真實資料不得帶 SYNTHETIC');
+      const m = badges.match(/SHA-256 核對：(\d+)\/(\d+) 一致/); ok(m && m[1] === m[2] && Number(m[2]) >= 4, badges);
+      const idxPanel = await page.locator('.raw-index').innerText(); ok(idxPanel.includes('原始資料索引') && (idxPanel.match(/✓ 一致/g) ?? []).length === Number(m[2]) && /[0-9a-f]{64}/.test(idxPanel), 'SHA-256 索引表');
+      eq(await page.getAttribute('#btn-play', 'aria-pressed'), 'false'); await page.locator('#alert-list').waitFor();
+      // 規則不變：第二筆（IMU 警示）與合成 11-21 run2 結果相同（同一份資料）
+      await page.selectOption('#run-select', { index: names.findIndex(n => n.includes('IMU 角度偏移案例')) }); await page.waitForTimeout(100); eq(await page.locator('#alert-list li.imu_roll').count(), 1, '同資料同規則：IMU 警示 1 次');
+      ok((await page.locator('#run-badges').innerText()).includes('待確認'), '指定先檢查再決定的項目標示待確認');
+      const only = await download(page, '#dl-runs'); ok(only.name.startsWith('MIXED_'), '混合時匯出檔名 MIXED_：' + only.name);
+      await page.click('#clear-all'); await page.click('#real-load'); await waitStatus(page, /已載入 1 筆本機真實範例/); const dl = await download(page, '#dl-runs'); ok(dl.name.startsWith('REAL_'), dl.name); ok(dl.text.includes('REAL EXPERIMENT') && !dl.text.includes('SYNTHETIC'), '匯出的 source 欄');
+      noProblems(page);
+      // 竄改保存的原始檔 → 載入時 SHA-256 不一致 → 拒絕該檔並明確標示
+      const rawImu = (function f(d) { for (const n of readdirSync(d)) { const p2 = resolve(d, n); if (statSync(p2).isDirectory()) { const r = f(p2); if (r) return r; } else if (p2.includes('exp_run1') && p2.endsWith('imu_raw.csv')) return p2; } return null; })(resolve(priv, 'raw'));
+      chmodSync(rawImu, 0o644); wf(rawImu, readFileSync(rawImu, 'utf8') + '1,2,3\n');
+      const p2 = await newPage(browser); await p2.goto(`${o}/replay/index.html?real=1`); await p2.waitForSelector('#real-box:not([hidden])'); await p2.selectOption('#real-select', { index: 0 }); await p2.click('#real-load-all'); await p2.waitForFunction(() => /已載入/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+      const st = await p2.textContent('#status'); ok(st.includes('不一致'), st); ok((await p2.locator('#archive-summary').innerText()).includes('SHA-256 與索引不一致'), '無法解析清單列出被拒絕的檔案');
+      ok((await p2.locator('#run-badges').innerText()).includes('SHA-256 不一致'), '徽章標示不一致'); ok((await p2.locator('#run-badges').innerText()).includes('IMU：無此通道') || (await p2.locator('#run-badges').innerText()).includes('IMU：無效'), '被拒絕的通道獨立標示，其餘通道仍保留');
+      await page.context().close(); await p2.context().close();
+    } finally { srv.close(); }
+  });
+
+  await check('本機真實範例：未以 --private 啟動時不提供私有資料；偵測失敗有明確說明且頁面可用', async () => {
+    const page = await newPage(browser); await page.goto(U('replay/index.html')); await page.click('#real-detect');
+    await page.waitForFunction(() => /沒有偵測到本機真實範例/.test(document.querySelector('#status').textContent)); ok((await page.textContent('#status')).includes('--private'), '說明如何啟動');
+    eq(await page.locator('#real-box').isVisible(), false); ok(page.problems.every(p => /404/.test(p)), '只有預期的 404：' + page.problems.join()); await page.click('#load-demo'); await waitStatus(page, /找到 7 次測量/); await page.context().close();
+    const r = await fetch(U('__private__/replay-catalog.json')); eq(r.status, 404);
   });
 
   await check('回放響應式：載入資料後 1440／768／390／360 px 無全頁橫向溢出；播放列可操作', async () => {

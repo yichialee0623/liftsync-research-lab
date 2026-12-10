@@ -116,7 +116,7 @@ export function runRow(run) {
   const c = run.result.counts;
   const vzh = v => ({ valid: '有效', valid_with_warnings: '有效（有警告）', invalid: '無效', missing: '無此通道' }[v.status] ?? v.status);
   return {
-    date: run.date, date_source: run.date_source, measured_at: run.measured_at, run_id: run.id, run_name: run.name, source: run.synthetic ? 'SYNTHETIC' : 'real_declared_unverified',
+    date: run.date, date_source: run.date_source, measured_at: run.measured_at, run_id: run.id, run_name: run.name, source: run.synthetic ? 'SYNTHETIC' : 'REAL EXPERIMENT',
     emg_file: run.files.emg?.path ?? null, imu_file: run.files.imu?.path ?? null, segmentation: run.segmentation.source,
     emg_validity: vzh(run.validity.emg), imu_validity: vzh(run.validity.imu),
     exclusion_warning_reasons: run.exclusions.map(x => `[${x.scope}] ${x.zh}`).join(' ｜ ') || null,
