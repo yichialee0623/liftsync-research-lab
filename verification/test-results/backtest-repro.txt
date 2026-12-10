@@ -1,0 +1,20 @@
+7 次測量 → /home/user/liftsync-workspace/LiftSync-Data-Lab/verification/test-results/backtest-a
+  M1 2026-11-21 2026-11-21/run1  IMU 警示 0｜EMG 不明顯 0｜未觸發 5 IMU 0 EMG 0 雙項 0 資料不足 0
+  M2 2026-11-21 2026-11-21/run2  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+  M3 2026-11-22 2026-11-22/run1  IMU 警示 2｜EMG 不明顯 1｜未觸發 2 IMU 1 EMG 0 雙項 1 資料不足 1
+  M4 2026-11-23 2026-11-23/run1-legacy-emg  IMU 警示 1｜EMG 不明顯 0｜未觸發 0 IMU 1 EMG 0 雙項 0 資料不足 4
+  M5 2026-11-23 2026-11-23/run2-emg-only  IMU 警示 0｜EMG 不明顯 1｜未觸發 0 IMU 0 EMG 0 雙項 0 資料不足 5
+  M6 2026-11-23 2026-11-23/annotation · SYN-ANN-QUALITY  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+  M7 2026-11-23 2026-11-23/annotation · SYN-ANN-SEGMENTS  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+
+---
+7 次測量 → /home/user/liftsync-workspace/LiftSync-Data-Lab/verification/test-results/backtest-b
+  M1 2026-11-21 2026-11-21/run1  IMU 警示 0｜EMG 不明顯 0｜未觸發 5 IMU 0 EMG 0 雙項 0 資料不足 0
+  M2 2026-11-21 2026-11-21/run2  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+  M3 2026-11-22 2026-11-22/run1  IMU 警示 2｜EMG 不明顯 1｜未觸發 2 IMU 1 EMG 0 雙項 1 資料不足 1
+  M4 2026-11-23 2026-11-23/run1-legacy-emg  IMU 警示 1｜EMG 不明顯 0｜未觸發 0 IMU 1 EMG 0 雙項 0 資料不足 4
+  M5 2026-11-23 2026-11-23/run2-emg-only  IMU 警示 0｜EMG 不明顯 1｜未觸發 0 IMU 0 EMG 0 雙項 0 資料不足 5
+  M6 2026-11-23 2026-11-23/annotation · SYN-ANN-QUALITY  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+  M7 2026-11-23 2026-11-23/annotation · SYN-ANN-SEGMENTS  IMU 警示 1｜EMG 不明顯 0｜未觸發 4 IMU 1 EMG 0 雙項 0 資料不足 0
+
+--- diff -r (exit 0) ---

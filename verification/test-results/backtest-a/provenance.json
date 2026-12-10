@@ -1,0 +1,41 @@
+{
+  "schema": "liftsync-backtest-provenance-v0.2",
+  "rules_version": "LiftSync Warning Rules V0.1",
+  "engine_version": "replay-engine-0.2.0",
+  "sources_version": "replay-sources-0.2.0",
+  "report_version": "replay-report-0.2.0",
+  "spec_params": {
+    "roll_threshold_deg": 20,
+    "roll_min_duration_s": 0.3,
+    "emg_metric": "rms_adc",
+    "emg_rest_percentile": 95
+  },
+  "impl_params": {
+    "baseline_statistic": "median",
+    "baseline_min_samples": 20,
+    "gap_factor": 3,
+    "emg_min_valid_samples": 30,
+    "emg_min_coverage": 0.8
+  },
+  "options": {
+    "tz": "Asia/Taipei",
+    "template_start_s": 0,
+    "role_map": "suggested",
+    "date_override": null,
+    "prefer": null
+  },
+  "inputs": [
+    {
+      "name": "SYNTHETIC_replay_demo_v0.2.zip",
+      "kind": "zip",
+      "bytes": 1222609,
+      "sha256": "a07bb591835c612a6b172e4846290e2186aefccf887852364a914014de35f9d6",
+      "entries": 28,
+      "skipped": []
+    }
+  ],
+  "parse_errors": [],
+  "notes": [],
+  "unmatched_videos": [],
+  "node": "v22.23.5"
+}
