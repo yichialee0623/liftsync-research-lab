@@ -1,17 +1,17 @@
 # 測試結果（LiftSync Research Lab V0.2）
 
-> 由 `scripts/run-verification.mjs` 於 2026-12-10T05:17:12.299Z 對 commit `910d5c41262466bc0ca41f7b78cf0bf53d3c3683`（工作樹乾淨）實際執行後產生。原始輸出在 `verification/test-results/`。
+> 由 `scripts/run-verification.mjs` 於 2026-12-10T06:48:34.061Z 對 commit `f7fc2a92da568790f24f5d7296beee5a427aab0e`（工作樹乾淨）實際執行後產生。原始輸出在 `verification/test-results/`。
 > **所有驗證只使用合成（SYNTHETIC）資料。** 本環境沒有取得任何已授權的真實量測資料，因此「以已授權資料驗證」尚未執行（見文末）。
 
 ## 摘要
 | 項目 | 結果 |
 |---|---|
-| 單元／契約測試（node:test） | 178 通過／0 失敗／0 略過（共 178） |
+| 單元／契約測試（node:test） | 203 通過／0 失敗／0 略過（共 203） |
 | 上游完整性（E01） | 10 通過／0 失敗；固定 commit `d8d25190e1e2e69d2a576d924f7cc4c30dedfe2b` |
 | 研究用合成範例重現（以上游匯出程式產生，`--check`） | 通過：可重現性檢查通過：15 個檔案位元組相同 |
 | 回放用合成範例重現（`--check`） | 通過：可重現性檢查通過：ZIP（28 個檔案）、manifest、expected 位元組相同 |
 | CLI 回測可重現（同輸入兩次輸出 `diff -r`） | 通過：兩次執行輸出逐位元相同 |
-| 瀏覽器端到端（Playwright，Chromium 158.0.8127.88） | 75/75 通過 |
+| 瀏覽器端到端（Playwright，Chromium 158.0.8127.88） | 83/83 通過 |
 | 替代啟動 `python3 -m http.server`（冒煙，含三個研究工具） | 9 通過／0 失敗 |
 
 ## 瀏覽器測試明細
@@ -51,9 +51,13 @@
 | 根路徑 / · Replay V0.2 | ✔ | 回放：不同日期、不同測量使用同一套規則；各測量有自己的 baseline |
 | 根路徑 / · Replay V0.2 | ✔ | 回放：標註專案——品質標籤不分段；動作／休息標籤經對應後用於分段；改變對應會重新評估 |
 | 根路徑 / · Replay V0.2 | ✔ | 回放：圖 1–3 與統計表；匯出 CSV／JSON／Markdown／SVG 內容正確（合成資料檔名帶 SYNTHETIC_） |
+| 根路徑 / · Replay V0.2 | ✔ | Sandbox：預設＝V0.1；調參數即時重算並標示「實驗規則（非 V0.1）」；V0.1 並列；無效輸入不改結果；一鍵還原 |
+| 根路徑 / · Replay V0.2 | ✔ | Sandbox：匯出（目前參數比較／IMU 敏感度／EMG 百分位／完整 JSON）檔名 SYNTHETIC_、內容含 V0.1 基準與參數；不含準確率類欄位 |
 | 根路徑 / · Replay V0.2 | ✔ | 回放：影片——未同步時明確標示；偏移為人工設定並標示未驗證；跳轉後影片時間 = 資料時間 + 偏移；超出範圍時提示 |
 | 根路徑 / · Replay V0.2 | ✔ | 匯入：損壞檔案、zip-slip、僅 IMU 的單檔、手動日期覆寫；錯誤不影響其他檔案 |
 | 根路徑 / · Replay V0.2 | ✔ | 隱私與安全：回放頁沒有外部請求、不使用 IndexedDB／Web Storage、媒體只來自 blob |
+| 根路徑 / · Replay V0.2 | ✔ | 本機真實範例：偵測索引、範例選單分組、載入後 REAL EXPERIMENT／標籤／SHA-256 核對；與 SYNTHETIC 並存且可切換 |
+| 根路徑 / · Replay V0.2 | ✔ | 本機真實範例：未以 --private 啟動時不提供私有資料；偵測失敗有明確說明且頁面可用 |
 | 根路徑 / · Replay V0.2 | ✔ | 回放響應式：載入資料後 1440／768／390／360 px 無全頁橫向溢出；播放列可操作 |
 | 根路徑 / · Replay V0.2 | ✔ | 回放截圖（1440／390 px） |
 | 子路徑 /lab/research-lab/ | ✔ | 首頁：標題、版本、3 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中） |
@@ -88,9 +92,13 @@
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放：不同日期、不同測量使用同一套規則；各測量有自己的 baseline |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放：標註專案——品質標籤不分段；動作／休息標籤經對應後用於分段；改變對應會重新評估 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放：圖 1–3 與統計表；匯出 CSV／JSON／Markdown／SVG 內容正確（合成資料檔名帶 SYNTHETIC_） |
+| 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | Sandbox：預設＝V0.1；調參數即時重算並標示「實驗規則（非 V0.1）」；V0.1 並列；無效輸入不改結果；一鍵還原 |
+| 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | Sandbox：匯出（目前參數比較／IMU 敏感度／EMG 百分位／完整 JSON）檔名 SYNTHETIC_、內容含 V0.1 基準與參數；不含準確率類欄位 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放：影片——未同步時明確標示；偏移為人工設定並標示未驗證；跳轉後影片時間 = 資料時間 + 偏移；超出範圍時提示 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 匯入：損壞檔案、zip-slip、僅 IMU 的單檔、手動日期覆寫；錯誤不影響其他檔案 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 隱私與安全：回放頁沒有外部請求、不使用 IndexedDB／Web Storage、媒體只來自 blob |
+| 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 本機真實範例：偵測索引、範例選單分組、載入後 REAL EXPERIMENT／標籤／SHA-256 核對；與 SYNTHETIC 並存且可切換 |
+| 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 本機真實範例：未以 --private 啟動時不提供私有資料；偵測失敗有明確說明且頁面可用 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放響應式：載入資料後 1440／768／390／360 px 無全頁橫向溢出；播放列可操作 |
 | 子路徑 /lab/research-lab/ · Replay V0.2 | ✔ | 回放截圖（1440／390 px） |
 | 截圖 | ✔ | 桌面／手機截圖（1440、768、390、360 px） |
