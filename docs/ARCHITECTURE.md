@@ -59,9 +59,13 @@ app/replay/
   report.mjs     evaluateRun 管線（網頁與 CLI 共用）、表格列、研究證據、資料品質報告
   playback.mjs   回放狀態（nearestIndex／liveAt／stepAlert／viewSeries）
   views.mjs      SVG 圖 1–3、姿態量表、表格（DOM）
+  sandbox.mjs    V0.3 Warning Rules Sandbox 引擎（純邏輯）：以明確參數呼叫 rules.mjs 的底層函式；預設＝V0.1；敏感度網格與休息區段診斷
+  charts-svg.mjs V0.3 純函式圖表（節點樹 → SVG 字串或 DOM）：熱度圖、箱型圖、時間序列、群組長條圖
+  sandbox-ui.mjs V0.3 沙盒畫面（DOM）：控制項、圖表、比較表、匯出
   main.mjs       頁面控制（匯入、選擇、播放、影片、設定、匯出）
   index.html     頁面；CSP 額外 media-src 'self' blob:
 scripts/historical-backtest.mjs   CLI；與網頁同一管線，輸出可重現
+scripts/sensitivity-analysis.mjs  V0.3 門檻敏感度 CLI（與網頁沙盒同一個 sandbox.mjs）；私有資料輸出限制在私有資料夾
 scripts/make-replay-fixtures.mjs  合成 ZIP 產生器（唯讀匯入上游匯出程式並驗證 blob 雜湊）
 app/data/synthetic/replay/        SYNTHETIC_replay_demo_v0.2.zip、manifest.json、expected.json
 ```

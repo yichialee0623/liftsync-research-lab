@@ -22,7 +22,7 @@ const shift = (s, d) => (s && d ? { ...s, t: s.t.map(t => (isNum(t) ? t + d : nu
  * @param o.dateOverride    人工指定日期 'YYYY-MM-DD'
  * @param o.overrides       實作參數覆寫（規格參數不可）
  */
-export function evaluateRun(m, o = {}) {
+export function analysisInputs(m, o = {}) {
   const baseOffset = m.axis?.imu_offset_s ?? 0;
   const imuOffset = isNum(o.imuOffsetS) ? o.imuOffsetS : baseOffset;
   const delta = imuOffset - baseOffset;
@@ -39,7 +39,13 @@ export function evaluateRun(m, o = {}) {
   const emgValidity = m.validity.emg.usable ? null : { valid: false, code: m.validity.emg.reasons[0]?.code ?? 'emg_invalid', reason: m.validity.emg.reasons.map(r => r.zh).join('；') };
   const usableRms = m.validity.emg.usable ? rms : null;
   const usableRoll = m.validity.imu.usable ? roll : null;
-  const result = evaluateMeasurement({ roll: usableRoll, rms: usableRms, segmentation: seg, emg_validity: emgValidity }, o.overrides ?? {});
+  return { roll: usableRoll, rms: usableRms, segmentation: seg, emg_validity: emgValidity, imuOffset, baseOffset, templateStartS };
+}
+
+export function evaluateRun(m, o = {}) {
+  const inp = analysisInputs(m, o);
+  const { segmentation: seg, imuOffset, baseOffset, templateStartS, roll: usableRoll } = inp;
+  const result = evaluateMeasurement({ roll: inp.roll, rms: inp.rms, segmentation: seg, emg_validity: inp.emg_validity }, o.overrides ?? {});
   // IMU 通道無效（沒有 Roll）時，引擎已把整個 IMU 標為資料不足；補上無效原因
   if (!usableRoll && m.validity.imu.reasons.length) result.imu.reasons = [...(result.imu.reasons ?? []), ...m.validity.imu.reasons];
   const date = o.dateOverride ?? m.date.date;

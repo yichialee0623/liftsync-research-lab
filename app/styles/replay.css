@@ -62,3 +62,15 @@ svg .stroke-lbl { font-size: 10px; }
 .real-box h3 { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sha-ok { color: var(--ok); } .sha-bad { color: var(--danger); font-weight: 650; }
 .raw-index td, .raw-index th { overflow-wrap: anywhere; } .raw-index code { white-space: normal; overflow-wrap: anywhere; font-size: .78rem; }
+
+/* Warning Rules Sandbox（V0.3）：實驗規則；差異列以左框＋「≠」文字標示，不只靠顏色 */
+#sb-host .scope { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin: 0; min-width: 0; }
+#sb-host .scope legend { font-size: .85rem; color: var(--muted); padding: 0 4px; }
+#sb-host .scope label.inline { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+#sb-host input[type=range] { width: 100%; }
+#sb-host tr.changed > th, #sb-host tr.changed > td { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+#sb-host tr.changed > th:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.sb-svg { max-width: 100%; height: auto; display: block; }
+#sb-host .chart { overflow-x: auto; }
+#sb-result h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sb-svg[data-kind=sandbox-heatmap] { max-width: 760px; }

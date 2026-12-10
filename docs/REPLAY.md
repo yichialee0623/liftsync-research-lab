@@ -58,6 +58,10 @@ node scripts/historical-backtest.mjs --input <實驗.zip | 資料夾 | 檔案>..
 9. **匯出**：測量統計 CSV、逐次 CSV、日期摘要 CSV、完整結果 JSON（不含原始資料列）、資料品質與限制報告（Markdown）、三張圖 SVG。合成資料的檔名以 `SYNTHETIC_` 開頭。
 10. **研究證據**：頁面底部以描述統計整理五項研究問題的證據（只呈現數字與來源，不下結論）。
 
+## Warning Rules Sandbox（V0.3）
+
+第 7 節可調整門檻並即時比較；V0.1 固定並列，結果標示「實驗規則（非 V0.1）」。細節與限制見 [`SANDBOX_AND_SENSITIVITY.md`](SANDBOX_AND_SENSITIVITY.md)。
+
 ## 隱私與安全
 
 - 原始量測資料與影片**不放入程式碼或 repo**（`data-private/` 已被 `.gitignore` 排除）；repo 只含合成範例。

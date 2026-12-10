@@ -159,19 +159,26 @@
     <div id="evidence"></div>
   </section>
 
+  <section class="section" aria-labelledby="sb-h" id="sandbox-section" hidden>
+    <h2 id="sb-h"><span class="n">7</span>Warning Rules Sandbox <span class="badge research">實驗規則（非 V0.1）</span></h2>
+    <p class="faint">調整門檻，觀察警示如何改變。這是敏感度實驗：V0.1 規則與結果不會被修改，並固定並列顯示；沒有獨立標準答案前，不判定哪個門檻較好。資料只在此分頁記憶體中處理。</p>
+    <div id="sb-host"></div>
+  </section>
+
   <section class="section" aria-labelledby="rules-h">
-    <h2 id="rules-h"><span class="n">7</span>警示規則（LiftSync Warning Rules V0.1）</h2>
+    <h2 id="rules-h"><span class="n">8</span>警示規則（LiftSync Warning Rules V0.1）</h2>
     <details open id="rules-details"><summary>規則、公式與參數</summary><div id="rules-box"></div></details>
   </section>
 
   <section class="section" aria-labelledby="help-h">
-    <h2 id="help-h"><span class="n">8</span>操作說明</h2>
+    <h2 id="help-h"><span class="n">9</span>操作說明</h2>
     <ol>
       <li>在「匯入歷史資料」選擇實驗 ZIP（可多個）或個別檔案；也可先按「載入合成示範」熟悉操作。</li>
       <li>確認各次測量的日期、EMG／IMU 檔案配對與資料有效性（第 3 節）。配對是推測時會標示，可重新指派。</li>
       <li>在「回放」選日期與測量，按播放或拖曳時間軸；點選警示清單可跳到該時刻。</li>
       <li>有影片時選擇影片並設定時間偏移；同步狀態永遠標示為「人工設定、未驗證」。</li>
       <li>在第 4–6 節檢視圖表、統計表與證據，並匯出 CSV／JSON／SVG／報告。</li>
+      <li>第 7 節「Warning Rules Sandbox」可調整角度門檻、最短持續時間與 EMG 百分位，即時看警示如何改變（實驗規則，非 V0.1）；「還原 V0.1 規則」一鍵回到基準。</li>
     </ol>
     <p class="faint">詳細說明見專案文件 <code>docs/REPLAY.md</code> 與 <code>docs/WARNING_RULES_V0.1.md</code>。</p>
   </section>

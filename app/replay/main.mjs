@@ -14,9 +14,10 @@ import { RULES_VERSION, SPEC_PARAMS } from './rules.mjs';
 import { rollChart, rmsChart, combinedFigure, poseGauge, addCursor, mapper, strokeTable, runsTable, validityPanel, validityText, kindBadge, catalogText, rawIndexPanel, STATUS_ZH, rulesPanel, statusChip, FINAL_STYLE, COLORS, num } from './views.mjs';
 import { downloadCSV, download, downloadSVG, stamp } from '../research/ui.mjs';
 import { toCSV } from '../core/export.mjs';
+import { initSandbox } from './sandbox-ui.mjs';
 
 mountChrome({ active: 'replay', mode: 'research' });
-$('#tags').replaceChildren(h('span', { class: 'badge available' }, '可用 · V0.2'), researchBadge('研究狀態：探索性 · 未驗證'), h('span', { class: 'badge' }, RULES_VERSION), h('span', { class: 'badge' }, REPORT_VERSION));
+$('#tags').replaceChildren(h('span', { class: 'badge available' }, '可用 · V0.3'), researchBadge('研究狀態：探索性 · 未驗證'), h('span', { class: 'badge' }, RULES_VERSION), h('span', { class: 'badge' }, REPORT_VERSION));
 $('#rules-box').replaceChildren(rulesPanel());
 
 // ─── 狀態 ────────────────────────────────────────────────────────────
@@ -128,7 +129,7 @@ async function analyze() {
   S.runs.forEach(r => { r.series = viewSeries(r.m, r.run); decorate(r); });
   renderArchive();
   const hasRuns = S.runs.length > 0;
-  for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section']) $('#' + id).hidden = !hasRuns;
+  for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section', 'sandbox-section']) $('#' + id).hidden = !hasRuns;
   if (!hasRuns) { say(arch.errors.length ? `沒有可解析的 EMG／IMU 資料；${arch.errors.length} 個檔案無法解析（見下方列表）。` : '沒有找到可解析的 EMG／IMU 資料。', true); return; }
   say(`找到 ${S.runs.length} 次測量、${new Set(S.runs.map(r => r.run.date)).size} 個日期。${arch.errors.length ? `${arch.errors.length} 個檔案無法解析。` : ''}`);
   renderTables(); renderSelectors();
@@ -198,7 +199,9 @@ function renderRun() {
   renderCharts(); renderAlerts(); renderStrokeStrip(); renderSettings(); renderFigures(); renderVideoPane();
   $('#validity').replaceChildren(validityPanel(run), ...[rawIndexPanel(cur().cat, S.verify)].filter(Boolean));
   renderEvidence();
+  renderSandbox();
 }
+function renderSandbox() { if (!S.sandbox) S.sandbox = initSandbox($('#sb-host'), { getRuns: () => S.runs, getCurrentId: () => S.sel, fname, say }); else S.sandbox.render(); }
 function chartWidth(id) { return Math.max(320, $(id).clientWidth || 640); }
 function renderCharts() {
   const { run, series } = cur();
@@ -429,7 +432,7 @@ for (const ev of ['dragleave', 'drop']) dz.addEventListener(ev, e => { e.prevent
 dz.addEventListener('drop', async e => { await importFiles([...(e.dataTransfer?.files ?? [])]); });
 $('#tz-select').addEventListener('change', async e => { S.tz = e.target.value; if (S.sources.length) await analyze(); });
 $('#clear-all').addEventListener('click', () => { pause(); for (const v of S.videos.values()) if (v.url) URL.revokeObjectURL(v.url); S.videos.clear(); S.verify.clear(); S.sources = []; S.runs = []; S.sel = null; S.arch = null; $('#video').removeAttribute('src'); clear($('#archive-summary'));
-  for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section']) $('#' + id).hidden = true; say('已清除全部資料與影片。'); });
+  for (const id of ['replay-section', 'settings-section', 'figures-section', 'table-section', 'evidence-section', 'sandbox-section']) $('#' + id).hidden = true; say('已清除全部資料與影片。'); });
 $('#load-demo').addEventListener('click', async () => {
   say('載入合成示範…');
   try {

@@ -107,6 +107,9 @@ active/rest ratio = active_median / rest_median   （rest_median ≤ 0 時不計
 
 以上建議都**不改變** V0.1 的任何結果。
 
+### V0.3 的處理方式
+V0.3 的 Warning Rules Sandbox（[`SANDBOX_AND_SENSITIVITY.md`](SANDBOX_AND_SENSITIVITY.md)）以「參數化的實驗規則」觀察門檻敏感度，**不修改 V0.1**：`rules.mjs` 與規格參數不變，預設沙盒參數與 V0.1 結果逐項相同，V0.1 結果固定並列。沒有獨立標準答案前，不調整、不替換 V0.1 的任何門檻。
+
 ## 8. 測試對照
 
 `tests/replay-rules.test.mjs` 以 `[R1]`–`[R10]` 標記指定的十個必測案例：

@@ -2,6 +2,22 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Research Lab 0.3.0] — Warning Rules Sandbox 與門檻敏感度分析 · 分支 `replay-v0.2`
+
+### Added
+- `app/replay/sandbox.mjs`：參數化的實驗規則（IMU 角度門檻 × 最短持續時間、EMG 休息參考百分位、休息區段轉場排除）；以明確參數呼叫 V0.1 的底層函式，預設參數與 V0.1 結果逐項相同；`imuGrid`／`emgGrid`／`restDiagnostics`／`comparisonTables`。
+- `app/replay/sandbox-ui.mjs`：網頁第 7 節「Warning Rules Sandbox」——即時重算、V0.1 並列、門檻上下界／超標區間／警示時間圖、單次與全部測量比較、IMU 熱度圖、一鍵還原 V0.1、CSV／JSON 匯出。
+- `app/replay/charts-svg.mjs`：純函式圖表（熱度圖、箱型圖、時間序列、群組長條圖），輸出節點樹，可序列化為 SVG 檔或在頁面以 DOM 建立（不使用 `innerHTML`）。
+- `scripts/sensitivity-analysis.mjs`：資料品質摘要、IMU／EMG 敏感度表、圖表、研究摘要；私有資料輸出限制在私有資料夾內；先驗證 SHA-256。
+- `report.analysisInputs()`：由 `evaluateRun` 抽出的輸入準備函式（行為不變；供沙盒使用相同輸入）。
+- `docs/SANDBOX_AND_SENSITIVITY.md`；`tests/sandbox.test.mjs`；Sandbox 瀏覽器測試。
+
+### Not changed
+- `app/replay/rules.mjs`（Warning Rules V0.1）與其規格參數：未修改。沙盒不是新的警示標準。
+
+### Changed
+- 版本 0.2.0 → 0.3.0（`APP_VERSION`、`package.json`）。
+
 ## [Unreleased] — 本機私有真實資料匯入
 
 ### Added

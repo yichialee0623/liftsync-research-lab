@@ -2,7 +2,7 @@
 
 **實驗資料檢查站 ＋ 實驗分析頁 ＋ 歷史數據回放與警示分析** — 國立陽明交通大學醫療設計實驗課程團隊作品 LiftSync 的獨立研究副本。延續 [LiftSync Data Lab v0.1.0](docs/SOURCE_COMMITS.md)（`d8f58a2`），在同一個靜態網站中加入兩個研究工具。**不接手正式產品維護，也不評分任何人的動作。**
 
-- 目前版本：**Research Lab V0.2.0**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
+- 目前版本：**Research Lab V0.3.0**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
 - 介面：繁體中文，專業術語英文；深色研究介面、橘色識別
 - 技術：原生 HTML／CSS／JavaScript ES modules，**零執行期依賴**；純邏輯與 UI 分離
 - 來源 commit：見 [`docs/SOURCE_COMMITS.md`](docs/SOURCE_COMMITS.md)
@@ -13,10 +13,18 @@
 命令列 `node scripts/historical-backtest.mjs --input <實驗.zip> --out <資料夾>` 與網頁使用同一組解析層與規則引擎，輸出可重現。
 文件：[`docs/REPLAY.md`](docs/REPLAY.md)（匯入與操作）、[`docs/WARNING_RULES_V0.1.md`](docs/WARNING_RULES_V0.1.md)（規則、公式、參數、V0.2 建議）、[`docs/DATA_QUALITY_AND_LIMITATIONS.md`](docs/DATA_QUALITY_AND_LIMITATIONS.md)。
 
-> **狀態**：2026/12/01、12/04、12/08 的真實實驗 ZIP、影片與截圖尚未取得，**真實歷史回測尚未執行**；目前只有合成資料（日期為虛構）的驗證。「未觸發警示」不代表姿勢正確；警示不是醫療診斷或姿勢錯誤判定。
+> **狀態**：2026/12/01、12/04、12/08 共 6 筆真實實驗 ZIP 已在本機私有環境匯入並以 V0.1 回測（原始資料與衍生結果不在本 repo）；影片與截圖尚未取得，**沒有人工標註，無法評估警示是否與實際動作相符**。公開發佈版本只含合成資料（日期為虛構）。「未觸發警示」不代表姿勢正確；警示不是醫療診斷或姿勢錯誤判定。
 
 ### 本機真實資料匯入（私有）
 `node scripts/import-real-data.mjs --input <ZIP>...` 把真實實驗 ZIP **原樣、唯讀**保存到 `data-private/`（git 忽略、不進發佈包）、建立 SHA-256 索引、核對日期（以資料內容為準）、以 V0.1 規則回測；`node scripts/serve.mjs --root app --private data-private` 後，回放頁的「本機真實範例」選單可直接切換日期與測量。細節：[`docs/REAL_DATA_IMPORT.md`](docs/REAL_DATA_IMPORT.md)。**真實資料不要上傳、推送或部署。**
+
+## V0.3 新增：Warning Rules Sandbox 與門檻敏感度分析
+
+- 網頁第 7 節 **Warning Rules Sandbox**：可調 IMU 角度門檻、最短持續時間、EMG 休息參考百分位與休息轉場排除；即時重算並與固定的 V0.1 並列；圖上顯示門檻上下界、超標區間與警示時間；單次／全部測量比較；一鍵還原 V0.1；匯出比較表。結果一律標示「**實驗規則（非 V0.1）**」。
+- `node scripts/sensitivity-analysis.mjs --private data-private`（或 `--input … --out …`）：資料品質摘要、IMU 門檻×持續時間敏感度表與熱度圖、EMG 百分位比較、每次測量的箱型圖與時間序列、研究摘要（SVG／CSV／Markdown）。
+- **V0.1 規則引擎（`app/replay/rules.mjs`）未修改**；預設沙盒參數與 V0.1 結果逐項相同（測試與 CLI 皆核對）。
+- 沒有影片人工標註或其他獨立標準答案時：**不宣稱準確率、靈敏度、特異度，也不判定最佳門檻**；Roll 為裝置相對角度，不等同人體後仰角度。
+- 文件：[`docs/SANDBOX_AND_SENSITIVITY.md`](docs/SANDBOX_AND_SENSITIVITY.md)。
 
 ## V0.1 內容
 

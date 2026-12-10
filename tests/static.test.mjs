@@ -32,7 +32,7 @@ test('研究純邏輯層（formats／quality／analysis／project／sha256）不
 });
 
 test('回放純邏輯層（zip／rules／segments／sources／sync／report／playback）不含 DOM / fetch；規則引擎不依賴其他回放模組的 UI', () => {
-  for (const n of ['zip', 'rules', 'segments', 'sources', 'sync', 'report', 'playback']) assert.doesNotMatch(read(join(APP, 'replay', n + '.mjs')).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), /\b(document|navigator|location|localStorage|sessionStorage|indexedDB)\b|\bwindow\.(?!start\b|end\b|source\b|label\b|id\b)|\bglobalThis\.window|\bfetch\(/, `replay/${n}.mjs 依賴瀏覽器（「window」作為資料窗變數名稱除外）`);
+  for (const n of ['zip', 'rules', 'segments', 'sources', 'sync', 'report', 'playback', 'sandbox', 'charts-svg']) assert.doesNotMatch(read(join(APP, 'replay', n + '.mjs')).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), /\b(document|navigator|location|localStorage|sessionStorage|indexedDB)\b|\bwindow\.(?!start\b|end\b|source\b|label\b|id\b)|\bglobalThis\.window|\bfetch\(/, `replay/${n}.mjs 依賴瀏覽器（「window」作為資料窗變數名稱除外）`);
   assert.doesNotMatch(read(join(APP, 'replay', 'rules.mjs')), /^import .*(views|main|sources)\.mjs/m, 'rules.mjs 不得依賴 UI 或解析層');
 });
 

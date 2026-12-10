@@ -65,7 +65,7 @@ async function suite(label, origin, base, browser) {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.2.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.3.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
     eq(await page.locator('.card[data-tool]').count(), 3, '研究工具卡片'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
@@ -560,6 +560,48 @@ async function replayChecks(U, origin, base, browser) {
     ok(!JSON.stringify(json).includes('"emg":['), '匯出不含原始資料列');
     const md = await download(page, '#dl-report'); ok(md.text.includes('資料品質與限制報告') && md.text.includes('Q4') && md.text.includes('不代表姿勢正確'), '報告內容');
     const svg = await download(page, '#fig3-dl'); ok(svg.text.startsWith('<?xml') && svg.text.includes('<svg'), 'SVG'); ok(svg.name.includes('fig3'), svg.name);
+    noProblems(page); await page.context().close();
+  });
+
+  await check('Sandbox：預設＝V0.1；調參數即時重算並標示「實驗規則（非 V0.1）」；V0.1 並列；無效輸入不改結果；一鍵還原', async () => {
+    const page = await newPage(browser); await loadDemo(page); await pick(page, '2026-11-22');
+    await page.waitForSelector('#sandbox-section:not([hidden])'); ok((await page.locator('#sb-h').innerText()).includes('實驗規則（非 V0.1）'), '標題標示');
+    eq(await page.getAttribute('#sb-status', 'data-v01'), 'true'); ok((await page.textContent('#sb-banner')).includes('實驗規則（非 V0.1）'), 'banner');
+    eq(await page.inputValue('#sb-th'), '20'); eq(await page.inputValue('#sb-dur'), '0.3'); eq(await page.inputValue('#sb-pct'), '95'); eq(await page.locator('#sb-reset').isDisabled(), true, '預設時還原鈕停用');
+    // 預設：沙盒欄與 V0.1 欄相同，且等於回放清單上的 IMU 警示數（2）
+    const rowText = async label => (await page.locator('#sb-single tbody tr', { hasText: label }).first().innerText()).replace(/\s+/g, ' ');
+    const rows0 = await page.$$eval('#sb-single tbody tr', r => r.map(x => [...x.children].map(c => c.textContent.trim()))); const imuRow = rows0.find(r => r[0] === 'IMU 警示段數'); eq(imuRow.slice(1, 4).join('|'), '2|2|0', '預設時 V0.1=沙盒=2');
+    eq(await page.locator('#alert-list li.imu_roll').count(), 2, '與警示清單一致');
+    ok(await page.locator('#sb-single svg[data-kind="sandbox-roll"]').count() === 1 && await page.locator('#sb-single svg[data-kind="sandbox-rms"]').count() === 1, '兩張沙盒圖');
+    // 調參數：即時重算，狀態與 banner 變為警示色並列出更動
+    await page.fill('#sb-th', '10'); await page.fill('#sb-dur', '0.1'); await page.selectOption('#sb-pct', '50');
+    eq(await page.getAttribute('#sb-status', 'data-v01'), 'false'); ok((await page.textContent('#sb-status')).includes('角度門檻 10°') && (await page.textContent('#sb-status')).includes('休息 P50'), await page.textContent('#sb-status'));
+    ok(await page.locator('#sb-banner.warn').count() === 1, 'banner 變警示'); eq(await page.locator('#sb-reset').isDisabled(), false);
+    ok((await page.locator('#sb-single figcaption').first().innerText()).length > 5, '警示時間說明');
+    const v01Col = (await page.$$eval('#sb-single tbody tr', r => r.map(x => [...x.children].map(c => c.textContent.trim())))).find(r => r[0] === 'IMU 警示段數')[1]; eq(v01Col, '2', 'V0.1 欄固定不變');
+    // 門檻線：圖上有沙盒 ±10° 的標示，且保留 V0.1 ±20°
+    const svgText = await page.locator('#sb-single svg[data-kind="sandbox-roll"]').textContent(); ok(svgText.includes('+10°') && svgText.includes('20°（V0.1）'), '門檻線標示：' + svgText.slice(0, 80));
+    // 無效輸入：aria-invalid，結果不變
+    const before = await page.textContent('#sb-single'); await page.fill('#sb-th', '99'); eq(await page.getAttribute('#sb-th', 'aria-invalid'), 'true'); eq(await page.textContent('#sb-single'), before, '無效輸入不改變結果');
+    // 全部測量
+    await page.fill('#sb-th', '25'); await page.check('#sb-scope-all'); await page.waitForSelector('#sb-all');
+    eq(await page.locator('#sb-all table').first().locator('tbody tr').count(), 8, '7 次測量 + 合計'); eq(await page.locator('#sb-all svg[data-kind="sandbox-heatmap"]').count(), 1);
+    eq(await page.$$eval('#sb-all svg[data-kind="sandbox-heatmap"] rect[stroke-dasharray]', r => r.length), 1, '目前參數在網格上 → 一個虛線框（25°／0.3 s）');
+    // 一鍵還原
+    await page.click('#sb-reset'); eq(await page.inputValue('#sb-th'), '20'); eq(await page.inputValue('#sb-dur'), '0.3'); eq(await page.inputValue('#sb-pct'), '95'); eq(await page.inputValue('#sb-trim'), 'none'); eq(await page.getAttribute('#sb-status', 'data-v01'), 'true');
+    ok(!(await page.locator('#sandbox-section').innerText()).includes('[object '), '不得出現 [object …]'); noProblems(page); await page.context().close();
+  });
+
+  await check('Sandbox：匯出（目前參數比較／IMU 敏感度／EMG 百分位／完整 JSON）檔名 SYNTHETIC_、內容含 V0.1 基準與參數；不含準確率類欄位', async () => {
+    const page = await newPage(browser); await loadDemo(page); await pick(page, '2026-11-22');
+    await page.fill('#sb-th', '15'); await page.selectOption('#sb-trim', 'head1.0');
+    const cur = await download(page, '#sb-dl-current'); ok(cur.name.startsWith('SYNTHETIC_replay_sandbox_current_'), cur.name);
+    const lines = cur.text.replace(/^﻿/, '').trim().split(/\r\n/); eq(lines.length, 6, '標頭 + 5 次划船（單次測量）'); ok(lines[0].startsWith('source,measurement,rules_baseline,sandbox_label,roll_threshold_deg'), lines[0].slice(0, 80));
+    ok(lines[1].includes('LiftSync Warning Rules V0.1') && lines[1].includes('實驗規則（非 V0.1）') && lines[1].includes(',15,'), lines[1].slice(0, 160));
+    await page.check('#sb-scope-all'); const imu = await download(page, '#sb-dl-imu'); const il = imu.text.replace(/^﻿/, '').trim().split(/\r\n/); eq(il.length, 1 + 7 * 20, '7 次測量 × 5 門檻 × 4 持續時間'); ok(il[0].includes('threshold_deg') && il[0].includes('strokes_involved'));
+    const emg = await download(page, '#sb-dl-emg'); eq(emg.text.replace(/^﻿/, '').trim().split(/\r\n/).length, 1 + 7 * 16, '7 次測量 × 4 轉場 × 4 百分位'); ok(emg.name.startsWith('SYNTHETIC_'));
+    const js = await download(page, '#sb-dl-json'); const j = JSON.parse(js.text); eq(j.schema, 'liftsync-sandbox-export-v0.3'); eq(j.experimental, true); eq(j.params.roll_threshold_deg, 15); eq(j.measurements.length, 7); ok(j.measurements[0].current.v01 && j.measurements[0].grid.cells.length === 20, 'JSON 含 V0.1 基準與完整網格');
+    for (const t of [cur.text, imu.text, emg.text, js.text]) ok(!/accuracy|sensitivity_pct|specificity|準確率(?!，|、)|靈敏度(?!或)/i.test(t.replace(/沒有影片人工標註[^"\n]*/g, '').replace(/準確率、靈敏度或特異度/g, '')), '匯出不得含準確率／靈敏度／特異度欄位');
     noProblems(page); await page.context().close();
   });
 
