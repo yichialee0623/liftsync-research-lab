@@ -158,7 +158,7 @@ function renderSelectors() {
 }
 function renderRunSelect(date) {
   const rs = $('#run-select'); clear(rs);
-  for (const r of S.runs.filter(x => (x.run.date ?? '（日期不明）') === date)) rs.append(h('option', { value: r.id }, r.cat ? `${r.run.measured_at ?? '—'} · ${catLabel(r.run.catalog)} · REAL · ${STATUS_ZH[r.cat.status] ?? ''}` : `${r.run.name}${r.run.synthetic ? '（合成）' : ''}${r.run.measured_at ? ' · ' + r.run.measured_at : ''}`));
+  for (const r of S.runs.filter(x => (x.run.date ?? '（日期不明）') === date).sort((a, b) => (a.run.measured_at ?? '~').localeCompare(b.run.measured_at ?? '~'))) rs.append(h('option', { value: r.id }, r.cat ? `${r.run.measured_at ?? '—'} · ${catLabel(r.run.catalog)} · REAL · ${STATUS_ZH[r.cat.status] ?? ''}` : `${r.run.name}${r.run.synthetic ? '（合成）' : ''}${r.run.measured_at ? ' · ' + r.run.measured_at : ''}`));
 }
 $('#date-select').addEventListener('change', e => { renderRunSelect(e.target.value); selectRun($('#run-select').value); });
 $('#run-select').addEventListener('change', e => selectRun(e.target.value));

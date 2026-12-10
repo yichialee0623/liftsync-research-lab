@@ -23,6 +23,13 @@ import { nominalDt, RULES_VERSION, ENGINE_VERSION, SPEC_PARAMS, IMPL_PARAMS } fr
 import { toCSV } from '../app/core/export.mjs';
 
 export const IMPORT_VERSION = 'real-import-0.3.0';
+/** 已知的伴隨檔案：保留並納入 SHA-256 索引，但 V0.1 規則不使用（不是錯誤）。 */
+export const COMPANION_FILES = [
+  { re: /(^|\/)cnn_predictions\.json$/i, role: 'cnn_predictions', zh: 'CNN 模型預測（標籤狀態 candidate_not_observed_action，不是觀察到的動作）；V0.1 規則不使用' },
+  { re: /(^|\/)emg_serial_raw\.jsonl$/i, role: 'emg_serial_raw', zh: 'EMG 序列埠原始行；emg_features.csv 已涵蓋，保留供追溯；V0.1 規則不使用' },
+  { re: /(^|\/)imu_serial_raw\.jsonl$/i, role: 'imu_serial_raw', zh: 'IMU 封包原始行；imu.csv 已涵蓋，保留供追溯；V0.1 規則不使用' },
+];
+export const companionOf = path => COMPANION_FILES.find(c => c.re.test(path)) ?? null;
 export const KIND_REAL = 'REAL EXPERIMENT', KIND_SYNTHETIC = 'SYNTHETIC';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha256 = buf => createHash('sha256').update(buf).digest('hex');
@@ -140,8 +147,9 @@ async function main() {
   for (const rec of archiveRecords) {
     const entries = rec.files.map(f => ({ path: `${rec.name}/${f.path}`, size: f.bytes, last_modified: null })), byPath = new Map(rec.files.map(f => [`${rec.name}/${f.path}`, f]));
     const arch = await analyzeArchive({ entries, read: async q => new Uint8Array(readFileSync(join(priv, byPath.get(q).stored_path))), zipName: rec.name, tz });
-    for (const e of arch.errors ?? []) { parseErrors.push({ archive: rec.name, ...e }); problems.push({ input: rec.name, zip_sha256: rec.sha256, reason: `無法解析：${e.path ?? ''} ${e.reason ?? e.message ?? ''}`.trim() }); }
+    for (const e of arch.errors ?? []) { if (companionOf(e.path ?? '')) continue; parseErrors.push({ archive: rec.name, ...e }); problems.push({ input: rec.name, zip_sha256: rec.sha256, reason: `無法解析：${e.path ?? ''} ${e.reason ?? e.message ?? ''}`.trim() }); }
     for (const v of arch.unmatched_videos ?? []) problems.push({ input: rec.name, zip_sha256: rec.sha256, reason: `影片未配對到任何測量：${v.path ?? v}` });
+    rec.other_files = rec.files.map(f => ({ f, c: companionOf(f.path) })).filter(x => x.c).map(({ f, c }) => ({ path: `${rec.name}/${f.path}`, bytes: f.bytes, sha256: f.sha256, role: c.role, note: c.zh }));
     arch.measurements.forEach((m, i) => {
       const run = evaluateRun(m, { templateStartS: 0, roleMap: suggestRoleMap(m.annotation_matches?.[0]?.labels) });
       const exp = findExpectation(catalog, { zipName: rec.name, zipSha256: rec.sha256, dir: m.dir });
@@ -174,7 +182,7 @@ async function main() {
           videos: videos.map(v => v.path), axis: m.axis, duration_s: m.duration_s ?? null,
         },
         validity: { emg: { status: m.validity.emg.status, usable: m.validity.emg.usable, reasons: m.validity.emg.reasons.map(r => r.zh), warnings: m.validity.emg.warnings.map(r => r.zh ?? r), n_valid: m.validity.emg.n_valid ?? null }, imu: { status: m.validity.imu.status, usable: m.validity.imu.usable, reasons: m.validity.imu.reasons.map(r => r.zh), warnings: m.validity.imu.warnings.map(r => r.zh ?? r), n_valid: m.validity.imu.n_valid ?? null } },
-        counts: run.result.counts, data_files: files, videos,
+        counts: { ...run.result.counts, imu_transient_spikes: run.result.imu.transient_count ?? 0 }, other_files: rec.other_files, data_files: files, videos,
       };
       (status === 'excluded' ? excluded : measurements).push(item); if (status !== 'excluded') runs.push(run);
       if (status === 'excluded') problems.push({ input: rec.name, zip_sha256: rec.sha256, reason: `測量 ${m.dir} 無法匯入：${reasons.join('；')}` });
@@ -213,8 +221,9 @@ function importReport({ measurements, excluded, problems, archives, stamp }) {
     L.push(`- 日期核對：${x.date_check.status}；偵測 ${x.date_check.detected.date ?? '—'} ${x.date_check.detected.time ?? ''}（來源：${x.date_check.detected.source_zh}）${x.date_check.reasons.length ? '；' + x.date_check.reasons.join('；') : ''}`, '');
   }
   L.push('## 4. 資料品質（各通道獨立標示）', '', '| ID | EMG | EMG 原因／警告 | IMU | IMU 原因／警告 |', '|---|---|---|---|---|', ...measurements.map(x => `| ${x.id} | ${x.validity.emg.status} | ${[...x.validity.emg.reasons, ...x.validity.emg.warnings].join('；') || '—'} | ${x.validity.imu.status} | ${[...x.validity.imu.reasons, ...x.validity.imu.warnings].join('；') || '—'} |`), '');
-  L.push('## 5. 警示統計（LiftSync Warning Rules V0.1）', '', '| ID | IMU 警示 | 短暫尖峰 | EMG 不明顯 | EMG 明顯 | 未觸發 | IMU 提醒 | EMG 提醒 | 雙項 | 資料不足 |', '|---|---|---|---|---|---|---|---|---|---|', ...measurements.map(x => { const c = x.counts; return `| ${x.id} | ${c.imu_alerts} | ${c.imu_transient_spikes ?? 0} | ${c.emg_weak_strokes} | ${c.emg_clear_strokes} | ${c.final_none} | ${c.final_imu_alert} | ${c.final_emg_weak} | ${c.final_both} | ${c.final_insufficient} |`; }), '');
+  L.push('## 5. 警示統計（LiftSync Warning Rules V0.1）', '', '| ID | IMU 警示 | 短暫尖峰 | EMG 不明顯 | EMG 明顯 | 未觸發 | IMU 提醒 | EMG 提醒 | 雙項 | 資料不足 |', '|---|---|---|---|---|---|---|---|---|---|', ...measurements.map(x => { const c = x.counts; return `| ${x.id} | ${c.imu_alerts} | ${c.imu_transient_spikes} | ${c.emg_weak_strokes} | ${c.emg_clear_strokes} | ${c.final_none} | ${c.final_imu_alert} | ${c.final_emg_weak} | ${c.final_both} | ${c.final_insufficient} |`; }), '');
   L.push('> 「未觸發警示」不代表姿勢正確；「EMG 活動差異不明顯」不代表肌肉沒有出力；EMG RMS 為 ADC counts；這些不是醫療診斷或姿勢錯誤判定。', '');
+  L.push('## 6a. 已保留但 V0.1 規則不使用的檔案', '', ...(archives.flatMap(a => a.other_files ?? []).length ? archives.flatMap(a => a.other_files ?? []).map(o => `- \`${o.path}\`（${o.bytes} B，SHA-256 \`${o.sha256.slice(0, 16)}…\`）：${o.note}`) : ['（無）']), '');
   L.push('## 6. 無法匯入／被略過的項目', '', ...(problems.length ? problems.map(p => `- ${p.input}：${p.reason}`) : ['（無）']), '');
   L.push('## 7. 待確認項目', '', ...(measurements.filter(x => x.status === 'review').length ? measurements.filter(x => x.status === 'review').map(x => `- ${x.id}：${x.status_reasons.join('；')}`) : ['（無）']), '');
   return L.join('\n');

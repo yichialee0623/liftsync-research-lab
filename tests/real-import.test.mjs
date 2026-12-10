@@ -83,7 +83,7 @@ test('匯入：日期以資料內容為準——檔名寫 12/08 但 metadata 是
   const z = await openZip(new Uint8Array(bytes)), map = new Map(z.entries.map(e => [`exp_2026-12-08_1728.zip/${e.path}`, e]));
   const arch = await analyzeArchive({ entries: [...map.keys()].map(p => ({ path: p, size: 1 })), read: p => z.read(map.get(p)), zipName: 'exp_2026-12-08_1728.zip' });
   const direct = arch.measurements.map(m => evaluateRun(m, { templateStartS: 0, roleMap: suggestRoleMap(m.annotation_matches?.[0]?.labels) }).result.counts);
-  assert.deepEqual(cat.measurements.map(m => m.counts), direct);
+  assert.deepEqual(cat.measurements.map(m => { const { imu_transient_spikes, ...rest } = m.counts; return rest; }), direct);
   const prov = JSON.parse(readFileSync(join(priv, 'provenance.json'), 'utf8')); assert.equal(prov.rule_changes, 'none'); assert.equal(prov.spec_params.roll_threshold_deg, 20); assert.equal(prov.spec_params.roll_min_duration_s, 0.3);
   const rep = readFileSync(join(priv, 'import-report.md'), 'utf8'); for (const k of ['真實實驗資料匯入報告', '欄位、時間基準與取樣頻率', '資料品質', '警示統計', '無法匯入', 'mismatch_date']) assert.ok(rep.includes(k), k);
   rmSync(d, { recursive: true, force: true });
@@ -144,4 +144,18 @@ test('伺服器 --private：只讀、只在 /__private__/ 之下、拒絕路徑�
     assert.equal((await get(on, '/replay/index.html')).status, 200);
   } finally { on.close(); off.close(); rmSync(d, { recursive: true, force: true }); }
   const r = spawnSync('node', [join(ROOT, 'scripts/serve.mjs'), '--root', 'app', '--port', '0', '--private', 'x', '--host', '0.0.0.0'], { cwd: ROOT, encoding: 'utf8' }); assert.equal(r.status, 2); assert.match(r.stderr, /127\.0\.0\.1/);
+});
+
+test('匯入：Session 匯出的伴隨檔（cnn_predictions.json、*_serial_raw.jsonl）保留並列入索引，不當作錯誤；短暫尖峰次數寫入 counts', async () => {
+  const d = tmp(), priv = join(d, 'priv'); const { makeZip } = await import('../scripts/lib/zip-writer.mjs');
+  const z = await openZip(new Uint8Array(await standinZip(['run1']))); const files = []; for (const e of z.entries) files.push({ path: e.path.replace(/^exp_run1\//, ''), data: await z.read(e) });
+  files.push({ path: 'cnn_predictions.json', data: JSON.stringify({ config: { label_status: 'candidate_not_observed_action' }, predictions: [] }) }, { path: 'emg_serial_raw.jsonl', data: '{"line":"D,1,2,3,4,5"}\n' }, { path: 'imu_serial_raw.jsonl', data: '{"line":"{}"}\n' });
+  writeFileSync(join(d, '1208_1728.zip'), makeZip(files));
+  const r = run('--input', join(d, '1208_1728.zip'), '--private', priv); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = JSON.parse(readFileSync(join(priv, 'replay-catalog.json'), 'utf8')); assert.equal(c.problems.length, 0, JSON.stringify(c.problems)); assert.equal(c.measurements.length, 1);
+  const m = c.measurements[0]; assert.deepEqual(m.other_files.map(o => o.role).sort(), ['cnn_predictions', 'emg_serial_raw', 'imu_serial_raw']); assert.ok(m.other_files.every(o => /^[0-9a-f]{64}$/.test(o.sha256)));
+  assert.equal(typeof m.counts.imu_transient_spikes, 'number');
+  const idx = JSON.parse(readFileSync(join(priv, 'raw-index.json'), 'utf8')); assert.ok(idx.archives[0].files.some(f => f.path === 'cnn_predictions.json'), '伴隨檔也在 SHA-256 索引內');
+  assert.match(readFileSync(join(priv, 'import-report.md'), 'utf8'), /已保留但 V0\.1 規則不使用的檔案/);
+  rmSync(d, { recursive: true, force: true });
 });
