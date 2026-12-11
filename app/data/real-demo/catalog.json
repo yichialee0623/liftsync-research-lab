@@ -1,7 +1,90 @@
 {
   "schema": "liftsync-real-demo-v1",
   "version": "real-demo-0.4.1",
-  "status": "not_published",
-  "note": "真實實驗範例（去識別化展示資料）尚未公開：需團隊與受測者同意後，才會由 scripts/publish-real-demo.mjs 放入此資料夾。",
-  "measurements": []
+  "status": "approved_for_public_demo",
+  "kind": "REAL EXPERIMENT（去識別化展示資料）",
+  "rules_version": "LiftSync Warning Rules V0.1",
+  "default_id": "demo-real-04",
+  "note": "去識別化展示資料：只含 EMG／IMU 數值序列與提示標記；不含姓名、影片、裝置識別碼、原始 metadata 或備註。開始時間只到分鐘。",
+  "time_zone": "Asia/Taipei",
+  "measurements": [
+    {
+      "id": "demo-real-01",
+      "label": "2026/12/01 21:00",
+      "date": "2026-12-01",
+      "time": "21:00",
+      "file": "files/demo-real-01.zip",
+      "bytes": 117641,
+      "sha256": "ba78a5eaa02ce547524d7ca2d89cb64e8caca66756441aaad4f7ab87a998798a",
+      "rows": {
+        "emg": 4197,
+        "imu": 691
+      }
+    },
+    {
+      "id": "demo-real-02",
+      "label": "2026/12/01 21:36",
+      "date": "2026-12-01",
+      "time": "21:36",
+      "file": "files/demo-real-02.zip",
+      "bytes": 112840,
+      "sha256": "aa51fd99cd4c219952e7ae53ebe1eaf7b56fd351af527059849341f25c8273a2",
+      "rows": {
+        "emg": 4106,
+        "imu": 694
+      }
+    },
+    {
+      "id": "demo-real-03",
+      "label": "2026/12/04 23:21",
+      "date": "2026-12-04",
+      "time": "23:21",
+      "file": "files/demo-real-03.zip",
+      "bytes": 100355,
+      "sha256": "fc92c81c9abc624d9059dd154f605dee51cb6c6fbaa44378b9de2c365f514666",
+      "rows": {
+        "emg": 4063,
+        "imu": 692
+      }
+    },
+    {
+      "id": "demo-real-04",
+      "label": "2026/12/08 17:28",
+      "date": "2026-12-08",
+      "time": "17:28",
+      "file": "files/demo-real-04.zip",
+      "bytes": 101910,
+      "sha256": "09a8179ca25a10a57edbb31f8a29e725218712cf957200213010a84d04aac43a",
+      "rows": {
+        "emg": 4108,
+        "imu": 696
+      }
+    },
+    {
+      "id": "demo-real-05",
+      "label": "2026/12/08 17:33",
+      "date": "2026-12-08",
+      "time": "17:33",
+      "file": "files/demo-real-05.zip",
+      "bytes": 103136,
+      "sha256": "dbdbe05731cea8af117ba8afae3aae1e9c04cc357e15286f6f41b4dbd95555db",
+      "rows": {
+        "emg": 4106,
+        "imu": 693
+      }
+    },
+    {
+      "id": "demo-real-06",
+      "label": "2026/12/08 17:57",
+      "date": "2026-12-08",
+      "time": "17:57",
+      "file": "files/demo-real-06.zip",
+      "bytes": 103761,
+      "sha256": "6f5d954023838aab79cca6ac06fdc8685666b3fe704af1c23fad3ee4696619c1",
+      "rows": {
+        "emg": 4060,
+        "imu": 695
+      }
+    }
+  ]
 }

@@ -1,0 +1,39 @@
+{
+  "approved": true,
+  "approved_at": "2026-12-11T03:23:05.373Z",
+  "consent_text": "使用者於2026-12-11明確核准公開六筆去識別化EMG與IMU實驗測量範例，不包含影片、姓名、聯絡資訊或裝置識別資訊。",
+  "demo_version": "real-demo-0.4.1",
+  "rules_version": "LiftSync Warning Rules V0.1",
+  "files": [
+    {
+      "path": "files/demo-real-01.zip",
+      "bytes": 117641,
+      "sha256": "ba78a5eaa02ce547524d7ca2d89cb64e8caca66756441aaad4f7ab87a998798a"
+    },
+    {
+      "path": "files/demo-real-02.zip",
+      "bytes": 112840,
+      "sha256": "aa51fd99cd4c219952e7ae53ebe1eaf7b56fd351af527059849341f25c8273a2"
+    },
+    {
+      "path": "files/demo-real-03.zip",
+      "bytes": 100355,
+      "sha256": "fc92c81c9abc624d9059dd154f605dee51cb6c6fbaa44378b9de2c365f514666"
+    },
+    {
+      "path": "files/demo-real-04.zip",
+      "bytes": 101910,
+      "sha256": "09a8179ca25a10a57edbb31f8a29e725218712cf957200213010a84d04aac43a"
+    },
+    {
+      "path": "files/demo-real-05.zip",
+      "bytes": 103136,
+      "sha256": "dbdbe05731cea8af117ba8afae3aae1e9c04cc357e15286f6f41b4dbd95555db"
+    },
+    {
+      "path": "files/demo-real-06.zip",
+      "bytes": 103761,
+      "sha256": "6f5d954023838aab79cca6ac06fdc8685666b3fe704af1c23fad3ee4696619c1"
+    }
+  ]
+}
