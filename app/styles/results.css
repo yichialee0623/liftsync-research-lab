@@ -154,3 +154,4 @@
   .rs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rs-pick { min-height: 68px; }
 }
+.rs-pickers-below { margin: 0 0 12px; }

@@ -82,7 +82,7 @@ writeFileSync(join(RES, 'summary.json'), JSON.stringify(summary, null, 1) + '\n'
 // 6. docs/TEST_RESULTS.md（由實際結果產生）
 const rows = brj.results.map(r => `| ${r.suite} | ${r.status === 'pass' ? '✔' : '✖'} | ${r.name.replaceAll('|', '／')} |`).join('\n');
 const s = summary.steps;
-writeFileSync(join(ROOT, 'docs/TEST_RESULTS.md'), `# 測試結果（LiftSync Research Lab V0.4.2）
+writeFileSync(join(ROOT, 'docs/TEST_RESULTS.md'), `# 測試結果（LiftSync Research Lab V0.4.3）
 
 > 由 \`scripts/run-verification.mjs\` 於 ${summary.started_at} 對 commit \`${commit}\`（工作樹${dirty === '' ? '乾淨' : '有未提交變更'}）實際執行後產生。原始輸出在 \`verification/test-results/\`。
 > **所有驗證只使用合成（SYNTHETIC）資料。** 本環境沒有取得任何已授權的真實量測資料，因此「以已授權資料驗證」尚未執行（見文末）。

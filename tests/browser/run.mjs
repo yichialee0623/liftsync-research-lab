@@ -385,7 +385,7 @@ async function suite(label, origin, base, browser) {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.2'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.3'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
     eq(await page.locator('.card[data-tool]').count(), 5, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,results,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '驗證頁入口'); ok((await page.locator('.card[data-tool=results]').innerText()).includes('訓練成果回放'), '訓練成果回放入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
@@ -612,7 +612,7 @@ async function realExampleChecks(U, origin, base, browser) {
       noProblems(page); await page.context().close();
       const p2 = await newPage(browser); await p2.goto(E.U('results/index.html'));
       await p2.setInputFiles('#rs-file', resolve(APP, 'data/synthetic/replay/SYNTHETIC_replay_demo_v0.2.zip')); await p2.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
-      eq(await p2.locator('#rs-app').isHidden(), false, '本機匯入 ZIP 仍可用'); eq(await p2.locator('#rs-cards-wrap').isHidden(), true, '自行匯入的資料：沒有卡片'); eq(await p2.locator('#rs-date').isVisible(), true, '維持日期選單'); noProblems(p2); await p2.context().close();
+      eq(await p2.locator('#rs-app').isHidden(), false, '本機匯入 ZIP 仍可用'); eq(await p2.locator('#rs-cards-wrap').isHidden(), true, '沒有公開實測資料時不顯示卡片'); eq(await p2.locator('#rs-date').isVisible(), true, '維持日期選單'); noProblems(p2); await p2.context().close();
     });
     await check('真實範例（正式公開版）：開啟頁面直接載入 catalog 的預設範例；六張卡片；名稱／附註與 catalog 一致；沒有「本機預覽」字樣；沒有外部請求；不在畫面上出現原檔名', async () => {
       const cat = JSON.parse((await import('node:fs')).readFileSync(resolve(APP, 'data/real-demo/catalog.json'), 'utf8'));
@@ -649,10 +649,13 @@ async function realExampleChecks(U, origin, base, browser) {
       const dates = await page.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-03') && dates.includes('2026-11-22'), `真實與合成並存 ${dates}`);
       await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '切到合成'); ok(!(await page.textContent('#rs-banner')).includes('去識別化'), '合成不顯示去識別化標籤');
       await page.selectOption('#rs-date', '2026-10-03'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('去識別化展示資料'), '切回真實範例');
-      eq(await page.locator('#rs-cards-wrap').isHidden(), true, '真實與合成混合：不顯示卡片，維持日期／測量選單'); eq(await page.locator('#rs-date').isVisible(), true);
+      eq(await page.locator('#rs-cards-wrap').isHidden(), false, '真實與合成混合：卡片仍在'); eq(await page.locator('#rs-date').isVisible(), true, '下拉選單仍在');
+      eq(await page.locator('.rs-pick[aria-pressed="true"]').count(), 1, '選到真實時對應卡片被選取');
+      await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(300); eq(await page.locator('.rs-pick').count(), 1, '切到合成後卡片仍在'); eq(await page.locator('.rs-pick[aria-pressed="true"]').count(), 0, '選到合成時沒有卡片被選取');
+      await page.click('.rs-pick >> nth=0'); await page.waitForTimeout(300); eq(await page.inputValue('#rs-date'), '2026-10-03', '卡片→選單');
       await page.locator('#rs-import > summary').click().catch(() => {}); if (await page.locator('#rs-import').evaluate(e => !e.open)) await page.locator('#rs-import > summary').click();
       await page.click('#rs-clear'); eq(await page.locator('#rs-app').isHidden(), true, '清除全部'); await page.selectOption('#rs-example', '__all__'); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
-      eq((await page.$$eval('#rs-date option', o => o.length)), 2, '全部真實範例（2 個日期）'); eq(await page.locator('.rs-pick').count(), 2, '清除後只剩真實範例 → 卡片再次出現');
+      eq((await page.$$eval('#rs-date option', o => o.length)), 2, '全部真實範例（2 個日期）'); eq(await page.locator('.rs-pick').count(), 2, '清除合成後卡片仍在');
       noProblems(page); await page.context().close();
     });
     await check('真實範例：SHA-256 與索引不符 → 拒絕載入並顯示原因，不顯示任何資料', async () => {
@@ -682,7 +685,8 @@ async function cardChecks(U, origin, base, browser) {
       eq(cards.map(c => c.time).join(','), SIX.map(x => x[1]).join(','), '日期時間附註（catalog 亂序也依日期時間排序）'); ok(cards.every(c => c.tag === 'BUTTON'), '都是 button');
       eq(cards.map(c => c.pressed).join(','), 'false,false,false,true,false,false', '預設選取實測資料 4（default_id = demo-real-04）'); ok(cards.every(c => c.tf < c.nf * 0.75), '日期時間是小字，不是主要視覺焦點');
       ok((await page.textContent('#rs-banner')).includes('2026-10-08 11:33'), '橫幅顯示實測資料 4 的時間');
-      eq(await page.locator('.rs-pickers').isHidden(), true, '全是公開展示資料：日期／測量選單隱藏'); eq(await page.locator('#rs-cards-wrap').isVisible(), true);
+      eq(await page.locator('.rs-pickers').isVisible(), true, '日期／測量選單保留'); eq(await page.locator('#rs-cards-wrap').isVisible(), true);
+      const ys = await page.evaluate(() => [document.querySelector('#rs-cards').getBoundingClientRect().bottom, document.querySelector('.rs-pickers').getBoundingClientRect().top]); ok(ys[1] >= ys[0], '下拉選單在卡片下方');
       const bb = await page.$$eval('.rs-pick', b => b.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
       eq(new Set(bb.map(b => b[0])).size, 3, '3 欄'); eq(new Set(bb.map(b => b[1])).size, 2, '2 列'); eq(new Set(bb.map(b => b[2])).size, 1, '寬度一致'); eq(new Set(bb.map(b => b[3])).size, 1, '高度一致');
       const color = await page.$eval('.rs-pick[aria-pressed="true"]', e => getComputedStyle(e).borderColor); eq(color, 'rgb(202, 255, 50)', '已選取＝萊姆綠外框');
@@ -698,7 +702,8 @@ async function cardChecks(U, origin, base, browser) {
         const s = await snap(); eq(s.pressed.filter(x => x === 'true').length, 1, '只有一張被選取'); eq(s.pressed[n - 1], 'true', `實測資料 ${n} 被選取`);
         ok(s.banner.includes(SIX[n - 1][1].slice(0, 10).replaceAll('/', '-') + ' ' + SIX[n - 1][1].slice(11)), `橫幅切到實測資料 ${n}`);
         eq(Number(s.t), 0, '時間軸歸零'); ok(s.key !== prev.key, `圖表／警示已切換（${n}）`); seen.set(String(n), s.key);
-        const sel = await page.inputValue('#rs-run'); eq(await page.$eval('#rs-run', e => e.selectedOptions[0].textContent.includes('真實')), true, '隱藏選單與卡片同步');
+        const sel = await page.inputValue('#rs-run'); eq(await page.$eval('#rs-run', e => e.selectedOptions[0].textContent.includes('真實')), true, '下拉選單與卡片同步（卡片→選單）');
+        const want = SIX[n - 1][1].slice(0, 10).replaceAll('/', '-'); eq(await page.inputValue('#rs-date'), want, '卡片→日期選單');
         prev = s;
       }
       ok(new Set(seen.values()).size >= 5, `六筆資料的圖表／警示各不相同（${new Set(seen.values()).size}）`);
@@ -718,15 +723,16 @@ async function cardChecks(U, origin, base, browser) {
         noProblems(page); await page.context().close();
       }
     });
-    await check('實測資料卡片：合成示範、自行匯入、混合資料都維持日期／測量選單（不顯示卡片）', async () => {
+    await check('實測資料卡片：合成示範（無公開實測資料）不顯示卡片；混合資料時六張卡片與日期／測量選單並存、雙向同步', async () => {
       const page = await newPage(browser); await page.goto(U('results/index.html?example=none')); await page.click('#rs-demo'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
       eq(await page.locator('#rs-cards-wrap').isHidden(), true, '合成示範：沒有卡片'); eq(await page.locator('.rs-pick').count(), 0); eq(await page.locator('.rs-pickers').isVisible(), true);
       await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(200); eq(await page.locator('#rs-run option').count() >= 1, true, '日期選單仍可切換'); noProblems(page); await page.context().close();
       const m = await browser.newPage(); // 混合：先載入真實範例，再加入合成示範
       await m.goto(srv.u('results/index.html?example=none')); await m.waitForFunction(() => document.querySelector('#rs-example-note')?.dataset.published === 'true');
       await m.selectOption('#rs-example', '__all__'); await m.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 }); eq(await m.locator('.rs-pick').count(), 6, '全部真實 → 六張卡片');
-      await m.locator('#rs-import > summary').click(); await m.selectOption('#rs-example', '__synthetic__'); await m.waitForFunction(() => document.querySelector('#rs-cards-wrap').hidden, null, { timeout: 40000 });
-      eq(await m.locator('.rs-pickers').isVisible(), true, '混合：回到日期／測量選單'); const dates = await m.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-01') && dates.includes('2026-11-22'), `混合日期 ${dates}`);
+      await m.locator('#rs-import > summary').click(); await m.selectOption('#rs-example', '__synthetic__'); await m.waitForFunction(() => [...document.querySelectorAll('#rs-date option')].some(o => o.value === '2026-11-22'), null, { timeout: 40000 });
+      eq(await m.locator('.rs-pick').count(), 6, '混合：六張卡片仍在'); eq(await m.locator('.rs-pickers').isVisible(), true, '混合：下拉選單仍在');
+      await m.selectOption('#rs-date', '2026-10-04'); await m.waitForTimeout(300); eq(await m.locator('.rs-pick[aria-pressed="true"]').count(), 1, '選單→卡片同步'); eq(await m.locator('.rs-pick[aria-pressed="true"] .rs-pick-time').textContent(), '2026/10/04 23:26', '選單→卡片：對應日期時間'); const dates = await m.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-01') && dates.includes('2026-11-22'), `混合日期 ${dates}`);
       await m.selectOption('#rs-date', '2026-10-08'); await m.waitForTimeout(200); eq(await m.locator('#rs-run option').count(), 3, '10/08 有三次測量'); await m.close();
     });
   } finally { srv.s.close(); }

@@ -46,15 +46,15 @@
   <div id="rs-app" hidden>
     <div class="rs-heading">
       <div><span class="rs-eyebrow">訓練成果 · 歷史數據回放</span><h1>這次實驗，身體怎麼動？</h1></div>
-      <div class="rs-pickers">
-        <div class="field"><label for="rs-date">實驗日期</label><select id="rs-date"></select></div>
-        <div class="field"><label for="rs-run">測量（依資料 metadata 的開始時間）</label><select id="rs-run"></select></div>
-      </div>
     </div>
     <section class="rs-cards-wrap" id="rs-cards-wrap" aria-labelledby="rs-cards-h" hidden>
       <span class="rs-label" id="rs-cards-h">實測資料（點選即切換）</span>
       <div class="rs-cards" id="rs-cards" role="group" aria-labelledby="rs-cards-h"></div>
     </section>
+    <div class="rs-pickers rs-pickers-below">
+        <div class="field"><label for="rs-date">實驗日期</label><select id="rs-date"></select></div>
+        <div class="field"><label for="rs-run">測量（依資料 metadata 的開始時間）</label><select id="rs-run"></select></div>
+      </div>
     <div class="rs-banner" id="rs-banner" role="note"></div>
 
     <section class="rs-status" aria-label="本次測量的警示摘要">

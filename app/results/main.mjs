@@ -198,15 +198,12 @@ function renderPickers() {
   for (const [d, rs] of dates) sel.append(h('option', { value: d }, `${dateLabel(d)}（${rs.length} 次）`));
   renderCards();
 }
-// V0.4.2：目前載入的資料「全部」都是公開的去識別化展示資料時，用大型卡片取代日期／測量下拉選單；
-// 只要混入合成資料或自行匯入的資料，就維持原本的日期／測量選單（卡片隱藏）。
-const allDeid = () => S.runs.length > 0 && S.runs.every(isDeid);
+// V0.4.3：只要載入了公開的去識別化展示資料，就一律顯示「實測資料 N」卡片（即使同時匯入合成資料或本機 ZIP）；
+// 日期／測量下拉選單永遠保留在卡片下方，兩者雙向同步（select() 同時更新）。
 const demoNo = (r, i) => Number(/demo-real-(\d+)/.exec(r.m.metadata?.session_id ?? '')?.[1]) || i + 1;
 function renderCards() {
-  const on = allDeid(), box = $('#rs-cards');
-  $('#rs-cards-wrap').hidden = !on; $('.rs-pickers').hidden = on; clear(box);
-  if (!on) return;
-  const list = S.runs.slice().sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const list = S.runs.filter(isDeid).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)), box = $('#rs-cards');
+  $('#rs-cards-wrap').hidden = !list.length; clear(box);
   list.forEach((r, i) => box.append(h('button', { type: 'button', class: 'rs-pick', 'data-run': r.id, 'aria-pressed': String(r.id === S.sel), onclick: () => select(r.id) },
     h('span', { class: 'rs-pick-name' }, `實測資料 ${demoNo(r, i)}`), h('small', { class: 'rs-pick-time' }, `${dateLabel(r.date)} ${r.time ?? ''}`.trim()))));
 }

@@ -1,6 +1,6 @@
 {
   "name": "liftsync-research-lab",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "LiftSync Research Lab — 實驗資料檢查站與實驗分析頁（V0.2：新增歷史數據回放與警示分析；延續 LiftSync Data Lab v0.1.0）",
   "type": "module",
