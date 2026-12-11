@@ -383,7 +383,7 @@ async function suite(label, origin, base, browser) {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.0'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.1'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
     eq(await page.locator('.card[data-tool]').count(), 5, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,results,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '驗證頁入口'); ok((await page.locator('.card[data-tool=results]').innerText()).includes('訓練成果回放'), '訓練成果回放入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
@@ -580,8 +580,72 @@ async function suite(label, origin, base, browser) {
   await replayChecks(U, origin, base, browser);
   await validationChecks(U, origin, base, browser);
   await resultsChecks(U, origin, base, browser);
+  await realExampleChecks(U, origin, base, browser);
 }
 
+
+// ─── 真實實驗範例（去識別化展示資料；V0.4.1）── 瀏覽器端只用「合成的候選資料」測試，不碰任何真實資料 ──────────────
+async function realExampleChecks(U, origin, base, browser) {
+  const { tmpdir } = await import('node:os'); const { mkdtempSync } = await import('node:fs');
+  const { candidateTree } = await import('../lib/real-demo-fixture.mjs');
+  const entries = [
+    { id: 'demo-real-01', startedAt: '2026-10-03T06:45:10.000Z', seed: 11, label: '2026/10/03 14:45', date: '2026-10-03', time: '14:45' },
+    { id: 'demo-real-02', startedAt: '2026-10-05T03:15:42.123Z', seed: 7, label: '2026/10/05 11:15', date: '2026-10-05', time: '11:15' },
+  ];
+  const serve = dir => new Promise(res => { const s = createServer({ root: APP, base, candidateDir: dir }); s.listen(0, '127.0.0.1', () => res({ s, U: p => `http://127.0.0.1:${s.address().port}${base}${p}` })); });
+  const good = candidateTree(mkdtempSync(resolve(tmpdir(), 'rd-good-')), { entries, defaultId: 'demo-real-02' }), badSha = candidateTree(mkdtempSync(resolve(tmpdir(), 'rd-bad-')), { entries, wrongSha: true });
+  const A = await serve(good.tree), B = await serve(badSha.tree);
+  const t = page => page.inputValue('#rs-scrub').then(Number);
+  try {
+    await check('真實範例（未核准的公開預設）：範例選單只有合成示範；說明「尚未公開」；不自動載入；本機匯入與合成示範照常可用；沒有主控台錯誤', async () => {
+      const page = await newPage(browser); await page.goto(U('results/index.html'));
+      await page.waitForFunction(() => document.querySelector('#rs-example-note')?.dataset.published !== undefined);
+      eq(await page.getAttribute('#rs-example-note', 'data-published'), 'false'); ok((await page.textContent('#rs-example-note')).includes('尚未公開'), '說明尚未公開');
+      eq((await page.$$eval('#rs-example option', o => o.map(x => x.value))).join(','), ',__synthetic__', '只有合成範例');
+      eq(await page.locator('#rs-app').isHidden(), true, '不自動載入'); ok(!page.requests.some(u => /real-demo\/files\//.test(u)), '沒有請求任何展示 ZIP');
+      await page.selectOption('#rs-example', '__synthetic__'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
+      ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '合成標示');
+      noProblems(page); await page.context().close();
+      const p2 = await newPage(browser); await p2.goto(U('results/index.html'));
+      await p2.setInputFiles('#rs-file', resolve(APP, 'data/synthetic/replay/SYNTHETIC_replay_demo_v0.2.zip')); await p2.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
+      eq(await p2.locator('#rs-app').isHidden(), false, '本機匯入 ZIP 仍可用'); noProblems(p2); await p2.context().close();
+    });
+    await check('真實範例（本機預覽候選資料）：開啟頁面直接載入預設範例；標示 REAL＋去識別化；日期／測量選單；五次分段；警示可點擊跳轉；不使用合成標記', async () => {
+      const page = await newPage(browser); await page.goto(A.U('results/index.html'));
+      await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+      const banner = await page.textContent('#rs-banner'); ok(banner.includes('REAL EXPERIMENT') && banner.includes('去識別化展示資料') && !banner.includes('SYNTHETIC'), `標示 ${banner.slice(0, 80)}`);
+      ok(banner.includes('2026-10-05 11:15'), '預設載入 default_id（10/05 11:15）'); ok(!/11:15:\d\d/.test(await page.textContent('#rs-run')), '時間只到分鐘');
+      eq((await page.$$eval('#rs-date option', o => o.map(x => x.value))).join(','), '2026-10-03,2026-10-05', '日期選單');
+      ok((await page.textContent('#rs-example-note')).includes('【本機預覽：尚未公開】'), '預覽標示'); ok((await page.textContent('#rs-status')).includes('SHA-256 全部一致'), '核對 SHA-256');
+      eq(await page.locator('#rs-strokes button').count(), 5, '五次'); ok(await page.locator('#rs-alert-list button').count() >= 1, '有警示');
+      const first = page.locator('#rs-alert-list button').first(), j = Number(await first.getAttribute('data-jump')); await first.click(); await page.waitForTimeout(250); ok(Math.abs((await t(page)) - j) < 0.06, `警示跳轉 ${await t(page)} ≈ ${j}`);
+      const kinds = await page.$$eval('#rs-alert-list button', b => b.map(x => x.dataset.alert.split('-')[0])); ok(kinds.includes('imu') && kinds.includes('emg'), `兩種警示 ${kinds}`);
+      await page.selectOption('#rs-date', '2026-10-03'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('2026-10-03 14:45'), '切換到 10/03 14:45（同一套版面與規則）');
+      eq(await page.locator('#rs-strokes button').count(), 5); for (const sel of ['.rs-left #rs-body svg', '.rs-center #rs-emg svg', '.rs-center #rs-imu svg', '.rs-right #rs-rms', '.rs-transport #rs-play']) ok(await page.locator(sel).count() > 0, sel);
+      ok(!page.requests.some(u => !u.startsWith(`http://127.0.0.1:${A.s.address().port}`) && !u.startsWith('blob:') && !u.startsWith('data:')), '沒有外部請求');
+      noProblems(page); await page.context().close();
+    });
+    await check('真實範例：?example=none 不自動載入；用選單選單一範例或全部；與合成範例並存可切換；清除全部後可再選', async () => {
+      const page = await newPage(browser); await page.goto(A.U('results/index.html?example=none')); await page.waitForFunction(() => document.querySelector('#rs-example-note')?.dataset.published === 'true');
+      eq(await page.locator('#rs-app').isHidden(), true, '不自動載入');
+      eq((await page.$$eval('#rs-example option', o => o.map(x => x.value))).join(','), ',__all__,demo-real-01,demo-real-02,__synthetic__', '選單項目');
+      await page.selectOption('#rs-example', 'demo-real-01'); await page.waitForSelector('#rs-app:not([hidden])'); ok((await page.textContent('#rs-banner')).includes('2026-10-03 14:45'), '單選載入並選中');
+      eq((await page.$$eval('#rs-date option', o => o.length)), 1, '只載入了一筆');
+      await page.locator('#rs-import > summary').click(); await page.selectOption('#rs-example', '__synthetic__'); await page.waitForFunction(() => document.querySelectorAll('#rs-date option').length > 1, null, { timeout: 40000 });
+      const dates = await page.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-03') && dates.includes('2026-11-22'), `真實與合成並存 ${dates}`);
+      await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '切到合成'); ok(!(await page.textContent('#rs-banner')).includes('去識別化'), '合成不顯示去識別化標籤');
+      await page.selectOption('#rs-date', '2026-10-03'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('去識別化展示資料'), '切回真實範例');
+      await page.locator('#rs-import > summary').click().catch(() => {}); if (await page.locator('#rs-import').evaluate(e => !e.open)) await page.locator('#rs-import > summary').click();
+      await page.click('#rs-clear'); eq(await page.locator('#rs-app').isHidden(), true, '清除全部'); await page.selectOption('#rs-example', '__all__'); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+      eq((await page.$$eval('#rs-date option', o => o.length)), 2, '全部真實範例（2 個日期）');
+      noProblems(page); await page.context().close();
+    });
+    await check('真實範例：SHA-256 與索引不符 → 拒絕載入並顯示原因，不顯示任何資料', async () => {
+      const page = await newPage(browser); await page.goto(B.U('results/index.html')); await page.waitForFunction(() => /SHA-256 與索引不一致/.test(document.querySelector('#rs-status').textContent), null, { timeout: 30000 });
+      eq(await page.locator('#rs-app').isHidden(), true); ok(await page.locator('#rs-status.err').count() === 1, '以錯誤樣式顯示'); noProblems(page); await page.context().close();
+    });
+  } finally { A.s.close(); B.s.close(); }
+}
 
 // ─── 研究工具（檢查站、分析頁） ─────────────────────────────────────────
 const RES = resolve(APP, 'data/synthetic/research');

@@ -102,3 +102,17 @@ app/styles/results.css
 ```
 - 沒有第二套警示計算：警示、逐次判定、跳轉目標全部來自 `replay/report` 與 `replay/playback`。
 - `replay/sources.mjs` 只新增額外序列（baseline、raw_min／max、count_*、加速度、角速度），不影響規則。
+
+### V0.4.1：真實實驗範例（去識別化展示資料）
+```
+app/data/real-demo/catalog.json        預設 status=not_published（空）；核准後 status=approved_for_public_demo，另有 APPROVAL.json 與 files/demo-real-NN.zip
+scripts/lib/real-demo.mjs              純邏輯：最小 ZIP 建置、白名單稽核（檔名／標頭／每格形狀／可疑字樣）
+scripts/build-real-demo.mjs            data-private → 候選資料＋待公開清單（寫在 data-private/public-candidate/，不入版本庫）
+scripts/check-real-demo.mjs            展示 ZIP ↔ 原始資料 ↔ 先前 CLI 回測 逐項比對（本機）
+scripts/publish-real-demo.mjs          需同意確認文字＋稽核＋一致性報告，才複製到 app/data/real-demo/（不 commit／push）
+scripts/check-public-demo.mjs          公開守門（CI 部署前執行）
+scripts/serve.mjs --candidate <dir>    本機預覽待公開資料（127.0.0.1；catalog 狀態改為 local_preview）
+```
+- 頁面用與「本機匯入」相同的 `openZip → analyzeArchive → prepareRun → evaluateRun`；沒有第二套計算。載入時核對 SHA-256 與大小。
+- `replay/sources.mjs` 只多讀 metadata 的 `alignment`（說明文字用），不影響規則。
+

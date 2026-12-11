@@ -21,6 +21,11 @@
     <details id="rs-import" open>
       <summary id="rs-imp-h">匯入實驗資料（真實 ZIP 只在本機瀏覽器處理，不上傳、不保存）</summary>
       <div class="rs-import-body">
+        <div class="rs-examples" id="rs-examples">
+          <div class="field"><label for="rs-example">範例資料（不必匯入 ZIP）</label>
+            <select id="rs-example"><option value="">選擇範例…</option></select></div>
+          <p class="faint small" id="rs-example-note"></p>
+        </div>
         <div class="dropzone" id="rs-drop" tabindex="-1">
           <strong>把實驗 ZIP（可一次選多個）拖曳到這裡，或按下方選擇</strong>
           <span class="faint">匯入後以日期／時間選單切換，不必重新匯入。ZIP 在記憶體中讀取，不解壓到磁碟。</span>
@@ -33,7 +38,7 @@
         </div>
         <p class="status-line" id="rs-status" role="status" aria-live="polite"></p>
         <div id="rs-archive"></div>
-        <p class="faint small">公開網站只內含合成示範；真實人體實驗資料請自行在本機匯入，或以 <code>node scripts/serve.mjs --root app --private data-private</code> 啟動後按「載入本機真實範例」。</p>
+        <p class="faint small">公開網站的範例只有合成示範，以及（經團隊與受測者同意後才會出現的）去識別化真實展示資料；其他真實人體實驗資料請自行在本機匯入，或以 <code>node scripts/serve.mjs --root app --private data-private</code> 啟動後按「載入本機真實範例」。</p>
       </div>
     </details>
   </section>

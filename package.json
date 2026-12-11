@@ -1,6 +1,6 @@
 {
   "name": "liftsync-research-lab",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "LiftSync Research Lab — 實驗資料檢查站與實驗分析頁（V0.2：新增歷史數據回放與警示分析；延續 LiftSync Data Lab v0.1.0）",
   "type": "module",
@@ -23,6 +23,10 @@
     "backtest": "node scripts/historical-backtest.mjs",
     "verify:upstream": "node scripts/verify-upstream.mjs",
     "verify": "node scripts/run-verification.mjs",
-    "release": "node scripts/build-release.mjs"
+    "release": "node scripts/build-release.mjs",
+    "demo:build": "node scripts/build-real-demo.mjs",
+    "demo:check": "node scripts/check-real-demo.mjs",
+    "demo:preview": "node scripts/serve.mjs --root app --port 8080 --candidate data-private/public-candidate/real-demo",
+    "demo:guard": "node scripts/check-public-demo.mjs"
   }
 }

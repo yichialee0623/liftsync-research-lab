@@ -1,0 +1,7 @@
+{
+  "schema": "liftsync-real-demo-v1",
+  "version": "real-demo-0.4.1",
+  "status": "not_published",
+  "note": "真實實驗範例（去識別化展示資料）尚未公開：需團隊與受測者同意後，才會由 scripts/publish-real-demo.mjs 放入此資料夾。",
+  "measurements": []
+}

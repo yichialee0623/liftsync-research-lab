@@ -36,12 +36,12 @@ $('#rs-fields').append(...fieldDefs.map(([k]) => fieldCells[k].el));
 $('#rs-demo').textContent = '載入合成示範（非人體資料）';
 
 // ─── 匯入 ────────────────────────────────────────────────────────────
-async function addSource(file, { demo = false } = {}) {
+async function addSource(file, { demo = false, demoKind = null } = {}) {
   const name = file.name;
   if (/\.zip$/i.test(name)) {
     const z = await openZip(file);
     const map = new Map(z.entries.map(e => [`${name}/${e.path}`, e]));
-    S.sources.push({ name, demo, kind: 'zip', size: file.size, entries: [...map.entries()].map(([path, e]) => ({ path, size: e.size, last_modified: null })), read: p => z.read(map.get(p)), blob: p => z.blob(map.get(p), mimeOf(p)) });
+    S.sources.push({ name, demo, demoKind, kind: 'zip', size: file.size, entries: [...map.entries()].map(([path, e]) => ({ path, size: e.size, last_modified: null })), read: p => z.read(map.get(p)), blob: p => z.blob(map.get(p), mimeOf(p)) });
   } else {
     const path = file.webkitRelativePath || name;
     S.sources.push({ name, demo, kind: 'file', size: file.size, entries: [{ path, size: file.size, last_modified: file.lastModified ?? null }], read: async () => new Uint8Array(await file.arrayBuffer()), blob: async () => file });
@@ -89,9 +89,9 @@ $('#rs-demo').addEventListener('click', async () => {
   try {
     const res = await fetch(new URL('../data/synthetic/validation/SYNTHETIC_validation_demo_v0.3.1.zip', import.meta.url)); if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const res2 = await fetch(new URL('../data/synthetic/replay/SYNTHETIC_replay_demo_v0.2.zip', import.meta.url)); if (!res2.ok) throw new Error(`HTTP ${res2.status}`);
-    S.sources = S.sources.filter(s => !s.demo);
-    await addSource(new File([await res2.blob()], 'SYNTHETIC_replay_demo_v0.2.zip', { type: 'application/zip' }), { demo: true });
-    await addSource(new File([await res.blob()], 'SYNTHETIC_validation_demo_v0.3.1.zip', { type: 'application/zip' }), { demo: true });
+    S.sources = S.sources.filter(s => s.demoKind !== 'synthetic');
+    await addSource(new File([await res2.blob()], 'SYNTHETIC_replay_demo_v0.2.zip', { type: 'application/zip' }), { demo: true, demoKind: 'synthetic' });
+    await addSource(new File([await res.blob()], 'SYNTHETIC_validation_demo_v0.3.1.zip', { type: 'application/zip' }), { demo: true, demoKind: 'synthetic' });
     await analyze();
   } catch (e) { say(`載入示範失敗：${e.message}`, true); }
 });
@@ -133,7 +133,65 @@ $('#rs-real').addEventListener('click', async () => {
 });
 if (new URLSearchParams(location.search).get('real') === '1') detectCatalog();
 
+// ─── 真實實驗範例（去識別化展示資料；V0.4.1）──────────────────────────────
+// 公開網站只在團隊與受測者同意後才放 app/data/real-demo/；沒有時 catalog 是空的，頁面只顯示說明。
+// 每個 ZIP 都用與「本機匯入」完全相同的解析器與 Warning Rules V0.1 讀取；載入時核對 SHA-256，不符就拒絕。
+const REAL_DEMO = p => new URL('../data/real-demo/' + p, import.meta.url);
+const okEntry = e => e && /^demo-real-\d{2}$/.test(e.id) && /^files\/demo-real-\d{2}\.zip$/.test(e.file) && /^[0-9a-f]{64}$/.test(e.sha256) && Number.isFinite(e.bytes) && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && typeof e.label === 'string';
+async function loadRealCatalog() {
+  try {
+    const res = await fetch(REAL_DEMO('catalog.json'), { cache: 'no-store' }); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const c = await res.json(); if (c.schema !== 'liftsync-real-demo-v1' || !Array.isArray(c.measurements)) throw new Error('索引格式不符');
+    const list = c.measurements.filter(okEntry);
+    S.demoCatalog = { ...c, measurements: list, published: list.length > 0 && (c.status === 'approved_for_public_demo' || c.status === 'local_preview'), preview: c.status === 'local_preview' };
+  } catch { S.demoCatalog = { measurements: [], published: false, error: true }; }
+  renderExamples();
+}
+function renderExamples() {
+  const sel = $('#rs-example'), note = $('#rs-example-note'), c = S.demoCatalog; clear(sel);
+  sel.append(h('option', { value: '' }, '選擇範例…'));
+  if (c?.published) {
+    sel.append(h('optgroup', { label: `真實實驗範例（去識別化展示資料，${c.measurements.length} 筆）` },
+      h('option', { value: '__all__' }, `全部真實範例（${c.measurements.length} 筆，用日期／測量選單切換）`),
+      ...c.measurements.map(e => h('option', { value: e.id }, `${e.label}`))));
+  }
+  sel.append(h('optgroup', { label: '合成範例' }, h('option', { value: '__synthetic__' }, '合成示範（非人體資料）')));
+  note.textContent = c?.published
+    ? (c.preview ? '【本機預覽：尚未公開】' : '') + '真實實驗範例是去識別化展示資料：只含 EMG／IMU 數值序列與提示標記，不含姓名、影片、裝置識別碼或原始 metadata，開始時間只到分鐘。警示由 Warning Rules V0.1 在你的瀏覽器重新計算。'
+    : '真實實驗範例（去識別化展示資料）目前尚未公開：需團隊與受測者同意後才會放上公開網站。你仍可在下方匯入自己的 ZIP（只在本機瀏覽器處理），或載入合成示範。';
+  note.dataset.published = String(!!c?.published);
+}
+async function fetchRealZip(e) {
+  const res = await fetch(REAL_DEMO(e.file), { cache: 'no-store' }); if (!res.ok) throw new Error(`HTTP ${res.status}（${e.id}）`);
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength !== e.bytes || await sha256Of(buf) !== e.sha256) throw new Error(`SHA-256 與索引不一致，已拒絕載入：${e.id}`);
+  return buf;
+}
+async function loadRealExamples(which, { selectId = null } = {}) {
+  const c = S.demoCatalog; if (!c?.published) return;
+  const want = which === '__all__' ? c.measurements : c.measurements.filter(e => e.id === which);
+  say(`載入 ${want.length} 筆真實實驗範例（去識別化）並核對 SHA-256…`);
+  try {
+    for (const e of want) if (!S.sources.some(s => s.name === `${e.id}.zip`)) await addSource(new File([await fetchRealZip(e)], `${e.id}.zip`, { type: 'application/zip' }), { demo: true, demoKind: 'real-demo' });
+    await analyze();
+    const target = selectId ?? (want.length === 1 ? want[0].id : null);
+    if (target) { const e = c.measurements.find(x => x.id === target), hit = e && S.runs.find(r => r.m.metadata?.session_id === e.id); if (hit) select(hit.id); }
+    say(`已載入真實實驗範例（去識別化展示資料）：共 ${S.runs.length} 次測量；SHA-256 全部一致。`);
+  } catch (e) { say(`載入真實範例失敗：${e.message}`, true); }
+}
+$('#rs-example').addEventListener('change', async e => {
+  const v = e.target.value; if (!v) return;
+  if (v === '__synthetic__') $('#rs-demo').click(); else await loadRealExamples(v);
+  e.target.value = '';
+});
+loadRealCatalog().then(() => {
+  const q = new URLSearchParams(location.search).get('example');
+  // 預設直接載入範例，開啟頁面就能看到回放；?example=none 可關閉（空白起始畫面）
+  if (S.demoCatalog?.published && q !== 'none') loadRealExamples('__all__', { selectId: q && q !== 'default' ? q : S.demoCatalog.default_id });
+});
+
 // ─── 選單 ────────────────────────────────────────────────────────────
+const isDeid = r => r.m.metadata?.source === 'deidentified_demo';
 const dateLabel = d => String(d).replaceAll('-', '/');
 function renderPickers() {
   const dates = R.groupByDate(S.runs), sel = $('#rs-date'); clear(sel);
@@ -141,7 +199,7 @@ function renderPickers() {
 }
 function renderRunSelect(date) {
   const rs = $('#rs-run'); clear(rs);
-  for (const r of (R.groupByDate(S.runs).find(([d]) => d === date)?.[1] ?? [])) rs.append(h('option', { value: r.id }, `${r.run.measured_at ?? '—'}${r.synthetic ? ' · 合成' : ''} · ${r.summary.state.zh}`));
+  for (const r of (R.groupByDate(S.runs).find(([d]) => d === date)?.[1] ?? [])) rs.append(h('option', { value: r.id }, `${isDeid(r) ? (r.time ?? '—') : (r.run.measured_at ?? '—')}${r.synthetic ? ' · 合成' : isDeid(r) ? ' · 真實（去識別化）' : ''} · ${r.summary.state.zh}`));
 }
 $('#rs-date').addEventListener('change', e => { renderRunSelect(e.target.value); select($('#rs-run').value); });
 $('#rs-run').addEventListener('change', e => select(e.target.value));
@@ -157,7 +215,8 @@ function renderRun() {
   const r = cur(), q = r.quality;
   $('#rs-banner').replaceChildren(
     h('span', { class: `badge ${r.synthetic ? 'synthetic' : 'real'}` }, r.synthetic ? 'SYNTHETIC 合成示範' : 'REAL EXPERIMENT 真實實驗'),
-    h('span', {}, h('b', {}, r.label), '（日期取自 ', r.m.date?.source === 'metadata.started_at' ? 'metadata.started_at' : (r.m.date?.source ?? '資料'), '）'),
+    ...(isDeid(r) ? [h('span', { class: 'badge deid', id: 'rs-deid' }, '去識別化展示資料')] : []),
+    h('span', {}, h('b', {}, r.label), isDeid(r) ? '（開始時間只到分鐘；資料已去識別化）' : ['（日期取自 ', r.m.date?.source === 'metadata.started_at' ? 'metadata.started_at' : (r.m.date?.source ?? '資料'), '）']),
     h('span', {}, R.RULES_VERSION), h('span', {}, `分段：${q.items.find(i => i.key === 'segmentation').zh}`), h('span', {}, r.m.files.emg?.path?.split('/').slice(-2).join('/') ?? '無 EMG 檔'));
   const s = r.summary;
   $('#rs-overall').replaceChildren(stateChip(s.state), h('div', { class: 'faint small' }, `${s.n_strokes} 次動作：未觸發 ${s.none}・EMG 提醒 ${s.emg_weak}・IMU 偏移 ${s.imu_alert}・雙項 ${s.both}・資料不足 ${s.insufficient}`));

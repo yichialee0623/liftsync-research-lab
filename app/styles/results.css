@@ -132,3 +132,10 @@
 
 .rs-kv .rs-span { grid-column: 1 / -1; }
 [hidden] { display: none !important; }
+
+/* V0.4.1：範例選單與去識別化標籤 */
+.rs-examples { display: grid; gap: 6px; margin-bottom: 14px; max-width: 560px; }
+.rs-examples select { width: 100%; }
+.rs-examples p { margin: 0; }
+.rs-examples p[data-published="false"] { border-left: 3px solid var(--border-strong); padding-left: 10px; }
+.badge.deid { border-color: #caff32; color: #caff32; font-weight: 600; }

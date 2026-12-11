@@ -2,6 +2,25 @@
 
 格式參考 Keep a Changelog；版本依 Phase 1 路線（v0.1 為教學入口，完整模擬器為 v0.2）。
 
+## [Research Lab 0.4.1] — 真實實驗範例（去識別化展示資料）· 分支 `replay-v0.2`
+
+### Added
+- 「訓練成果回放」頁新增範例選單（`#rs-example`）：真實實驗範例（單筆／全部）與合成示範並存、可切換；已核准時開啟頁面直接載入預設範例（`?example=none` 關閉）。載入時核對每個 ZIP 的 SHA-256；真實範例標示 `REAL EXPERIMENT`＋`去識別化展示資料`，時間只到分鐘。
+- `scripts/build-real-demo.mjs`：由 `data-private/` 產生**候選**去識別化展示 ZIP（每筆恰好 emg_features.csv、imu.csv、markers.csv＋最小 metadata.json；前三者與原始檔逐位元組相同）、catalog 與待公開檔案清單，寫在 `data-private/public-candidate/`（不入版本庫）。
+- `scripts/check-real-demo.mjs`：展示 ZIP ↔ 原始資料 ↔ 先前 CLI 回測（runs.csv／strokes.csv）逐項一致性檢查。
+- `scripts/publish-real-demo.mjs`：需要明確的同意確認文字、稽核通過、一致性報告齊全，才把候選資料複製到 `app/data/real-demo/` 並寫入 `APPROVAL.json`；不 commit、不 push。
+- `scripts/check-public-demo.mjs`：公開守門（未核准只允許空 catalog；核准後比對 APPROVAL.json、SHA-256、逐 ZIP 白名單稽核、`app/` 不得有其他 ZIP）；GitHub Pages 工作流程部署前執行。
+- `scripts/serve.mjs --candidate <dir>`：本機預覽待公開資料（僅 127.0.0.1；catalog 狀態顯示為 local_preview）。
+- `app/data/real-demo/catalog.json`（`not_published`，空）；`docs/REAL_DEMO.md`；`tests/real-demo.test.mjs`、`tests/lib/real-demo-fixture.mjs` 與 4 個瀏覽器測試（只用合成候選資料）。
+
+### Changed
+- `app/replay/sources.mjs`：`parseMetadata` 多讀 `alignment`；沒有 session.json 的 ZIP，若 metadata 宣告兩通道共用瀏覽器接收時間且時間基準相同，對齊說明為「共用瀏覽器接收時間軸（metadata 宣告；不是硬體同步）」。只影響說明文字。
+- 版本 0.4.0 → 0.4.1。
+
+### Not changed
+- `app/replay/rules.mjs`（Warning Rules V0.1）、所有門檻與引擎版本；V0.4.0 版面；Validation 頁；原始 ZIP 的本機匯入。
+- **預設仍是「尚未公開」**：沒有同意確認前，`app/data/real-demo/` 不含任何實驗資料。
+
 ## [Research Lab 0.4.0] — 訓練成果回放（原站版面）· 分支 `replay-v0.2`
 
 ### Added

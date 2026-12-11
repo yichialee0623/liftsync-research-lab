@@ -88,7 +88,7 @@ export function parseMetadata(obj) {
   const s = v => (typeof v === 'string' ? v.slice(0, 200) : null);
   return { session_id: s(obj.session_id ?? obj.id), schema: s(obj.schema), kind: s(obj.kind), source: s(obj.source), firmware: s(obj.firmware), started_at: s(obj.started_at), baud: Number.isFinite(obj.baud) ? obj.baud : null, reason: s(obj.reason),
     started_host_ms: Number.isFinite(obj.started_host_ms) ? obj.started_host_ms : null, ended_host_ms: Number.isFinite(obj.ended_host_ms) ? obj.ended_host_ms : null,
-    recording_device_origin_ms: Number.isFinite(obj.recording_device_origin_ms) ? obj.recording_device_origin_ms : null, counts: obj.counts && typeof obj.counts === 'object' ? obj.counts : null,
+    recording_device_origin_ms: Number.isFinite(obj.recording_device_origin_ms) ? obj.recording_device_origin_ms : null, alignment: s(obj.alignment), counts: obj.counts && typeof obj.counts === 'object' ? obj.counts : null,
     protocol_cues: obj.protocol_cues ?? null, sync_note: s(obj.sync_note), quality_note: s(obj.quality_note), keys: Object.keys(obj).slice(0, 60) };
 }
 
@@ -257,7 +257,7 @@ export function buildMeasurement(group, parsed, ctx = {}) {
     // V0.4：訓練成果回放頁顯示用的其他實際存在欄位（沒有該欄就是 null；不影響任何規則計算）
     emg_baseline: seriesOf(emgCh, 'baseline'), raw_min: seriesOf(emgCh, 'raw_min'), raw_max: seriesOf(emgCh, 'raw_max'), count_le10: seriesOf(emgCh, 'count_le10'), count_ge1000: seriesOf(emgCh, 'count_ge1000'),
     ax: seriesOf(imuCh, 'ax_g', imuOffset), ay: seriesOf(imuCh, 'ay_g', imuOffset), az: seriesOf(imuCh, 'az_g', imuOffset), gx: seriesOf(imuCh, 'gx_dps', imuOffset), gy: seriesOf(imuCh, 'gy_dps', imuOffset), gz: seriesOf(imuCh, 'gz_dps', imuOffset) };
-  m.axis = axisInfo(emgCh, imuCh, imuOffset, sess ? 'session' : 'separate_files', ann);
+  m.axis = axisInfo(emgCh, imuCh, imuOffset, sess ? 'session' : 'separate_files', ann, byRole('metadata')[0]?.parsed?.alignment ?? null);
   m.validity = {
     emg: channelValidity('emg', emgDs && emgCh ? emgDs : (emgItem ? emgItem.dataset : null), rms),
     imu: channelValidity('imu', imuDs && imuCh ? imuDs : null, roll),
@@ -292,11 +292,13 @@ function qcSummary(ds) {
   const issues = qc.checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => ({ id: c.id, status: c.status, title_zh: c.title_zh, detail_zh: c.detail_zh ?? null, count: c.count ?? null }));
   return { issues, n_checks: qc.checks.length };
 }
-function axisInfo(emgCh, imuCh, imuOffset, origin, ann) {
+function axisInfo(emgCh, imuCh, imuOffset, origin, ann, metaAlignment = null) {
   const be = emgCh?.time.basis ?? null, bi = imuCh?.time.basis ?? null;
   let sync, sync_zh;
   if (!emgCh || !imuCh) { sync = 'single_channel'; sync_zh = '只有單一通道，沒有跨通道對齊問題'; }
   else if (origin === 'session' && be === bi) { sync = 'shared_host_clock'; sync_zh = 'EMG 與 IMU 共用瀏覽器接收時間軸（Session；不是硬體同步）'; }
+  // V0.4.1：去識別化展示 ZIP 沒有 session.json；metadata 宣告兩通道共用瀏覽器接收時間（上游匯出的原句），且兩通道的時間基準確實相同才採信
+  else if (origin === 'separate_files' && metaAlignment === 'shared_browser_host_receive_time_not_hardware_sync' && be === bi && be === 'host_receive_shared_s') { sync = 'shared_host_clock'; sync_zh = 'EMG 與 IMU 共用瀏覽器接收時間軸（metadata 宣告；不是硬體同步）'; }
   else if (ann?.channels_aligned) { sync = 'declared_aligned'; sync_zh = '標註專案宣告兩通道已對齊（未驗證）'; }
   else if (imuOffset !== 0) { sync = 'manual_offset_unverified'; sync_zh = `IMU 手動平移 ${imuOffset} s（未驗證）`; }
   else { sync = 'unsynchronized_assumed_zero'; sync_zh = 'EMG 與 IMU 來自不同檔案／不同板端時鐘，未同步；暫以兩者起點對齊（偏移 0，未驗證）'; }

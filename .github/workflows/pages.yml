@@ -22,6 +22,11 @@ jobs:
       - name: Guard — no private/real data under app/
         run: |
           if git ls-files app | grep -Ei 'data-private|REAL_|raw-index|replay-catalog'; then echo "private data found"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Guard — de-identified real demo only if approved (app/data/real-demo)
+        run: node scripts/check-public-demo.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
