@@ -152,8 +152,10 @@ test('--candidate 預覽：以 /data/real-demo/ 提供候選資料並把 catalog
     assert.equal(cat.status, 'local_preview'); assert.equal(cat.measurements.length, 1);
     const z = await get(pOn, '/data/real-demo/files/demo-real-01.zip'); assert.equal(z.status, 200); assert.equal(sha(z.body), cat.measurements[0].sha256);
     assert.notEqual((await get(pOn, '/data/real-demo/..%2F..%2Fetc%2Fpasswd')).status, 200);
-    assert.equal(JSON.parse((await get(pOff, '/data/real-demo/catalog.json')).body.toString()).status, 'not_published', '沒有 --candidate 時只提供 repo 內的（空）catalog');
-    assert.equal((await get(pOff, '/data/real-demo/files/demo-real-01.zip')).status, 404);
+    const catOff = JSON.parse((await get(pOff, '/data/real-demo/catalog.json')).body.toString());
+    assert.equal(catOff.status, 'approved_for_public_demo', '沒有 --candidate 時只提供 repo 內已核准公開的 catalog（不會被改成 local_preview）');
+    assert.equal(catOff.measurements.length, 6);
+    assert.equal((await get(pOff, '/data/real-demo/files/demo-real-99.zip')).status, 404);
   } finally { on.close(); off.close(); }
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts/serve.mjs'), '--root', 'app', '--port', '0', '--host', '0.0.0.0', '--candidate', tree], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 2); assert.match(r.stderr, /本機位址/);

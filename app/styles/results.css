@@ -139,3 +139,18 @@
 .rs-examples p { margin: 0; }
 .rs-examples p[data-published="false"] { border-left: 3px solid var(--border-strong); padding-left: 10px; }
 .badge.deid { border-color: #caff32; color: #caff32; font-weight: 600; }
+
+/* V0.4.2：實測資料卡片（只在目前載入的資料全是公開去識別化展示資料時顯示） */
+.rs-cards-wrap { margin: 0 0 12px; }
+.rs-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rs-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid #344053; background: #1a1f2b; color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.rs-pick:hover { border-color: #5a6a85; background: #202838; }
+.rs-pick:focus-visible { outline: 3px solid #caff32; outline-offset: 2px; }
+.rs-pick-name { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.rs-pick-time { font-size: .72rem; color: var(--muted); letter-spacing: .02em; }
+.rs-pick[aria-pressed="true"] { border-color: #caff32; box-shadow: inset 0 0 0 2px #caff32; background: rgba(202, 255, 50, .12); }
+.rs-pick[aria-pressed="true"] .rs-pick-name { color: #caff32; }
+@media (max-width: 720px) {
+  .rs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-pick { min-height: 68px; }
+}

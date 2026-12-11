@@ -251,7 +251,7 @@ async function validationChecks(U, origin, base, browser) {
 async function resultsChecks(U, origin, base, browser) {
   const { tmpdir } = await import('node:os'); const { mkdtempSync, existsSync } = await import('node:fs'); const { execFileSync } = await import('node:child_process');
   const tmp = mkdtempSync(resolve(tmpdir(), 'results-test-'));
-  const ready = async page => { await page.goto(U('results/index.html')); await page.click('#rs-demo'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 }); await page.waitForSelector('#rs-emg svg'); };
+  const ready = async page => { await page.goto(U('results/index.html?example=none')); await page.click('#rs-demo'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 }); await page.waitForSelector('#rs-emg svg'); };
   const choose = async (page, date, time) => { await page.selectOption('#rs-date', date); const v = await page.$$eval('#rs-run option', (o, t) => o.find(x => x.textContent.startsWith(t))?.value, time); await page.selectOption('#rs-run', v); await page.waitForTimeout(250); };
   const t = page => page.inputValue('#rs-scrub').then(Number);
   const clickChart = async (page, id, frac) => { const svg = page.locator(`#${id} svg`); await svg.evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); const bb = await svg.boundingBox(); const plot = (await svg.getAttribute('data-plot')).split(',').map(Number); const vb = (await svg.getAttribute('viewBox')).split(' ').map(Number);
@@ -378,12 +378,14 @@ async function suite(label, origin, base, browser) {
   currentSuite = label;
   const U = p => origin + base + p;
   console.log(`\n## ${label}  ${U('')}`);
+  // 針對性執行：--only results 只跑「訓練成果回放」頁相關的檢查（開發時用；完整驗證仍跑全部）
+  if (arg('only', '') === 'results') { await resultsChecks(U, origin, base, browser); await realExampleChecks(U, origin, base, browser); await cardChecks(U, origin, base, browser); return; }
 
   await check('首頁：標題、版本、5 張研究工具卡片、10 張模組卡片（2 可用／3 部分可用／5 開發中）', async () => {
     const page = await newPage(browser); await page.goto(U('')); await page.waitForSelector('.card');
     ok((await page.title()).includes('LiftSync Research Lab'), 'title');
     eq(await page.locator('h1').innerText(), 'LiftSync Research Lab'); ok((await page.locator('.hero .tag').innerText()).includes('Sensor Analytics & Engineering Validation'), 'tagline');
-    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.1'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
+    ok((await page.locator('.hero .meta').innerText()).includes('v0.4.2'), '版本'); ok((await page.locator('.hero .meta').innerText()).includes('研究用途'), '研究用途');
     eq(await page.locator('.card[data-tool]').count(), 5, '研究工具卡片'); eq(await page.locator('.card[data-tool]').evaluateAll(e => e.map(x => x.dataset.tool).join(',')), 'inspector,analysis,replay,results,validation'); ok((await page.locator('.card[data-tool=validation]').innerText()).includes('歷史實驗數據驗證'), '驗證頁入口'); ok((await page.locator('.card[data-tool=results]').innerText()).includes('訓練成果回放'), '訓練成果回放入口'); eq(await page.locator('.card[data-module]').count(), 10, '模組卡片數');
     eq(await page.locator('.card[data-module][data-status=available]').count(), 2, '可用'); eq(await page.locator('.card[data-module][data-status=partial]').count(), 3, '部分可用'); eq(await page.locator('.card[data-module][data-status=planned]').count(), 5, '開發中');
     eq(await page.locator('.card[data-module][data-status=available]').evaluateAll(e => e.map(x => x.dataset.module).join(',')), '01,03');
@@ -581,6 +583,7 @@ async function suite(label, origin, base, browser) {
   await validationChecks(U, origin, base, browser);
   await resultsChecks(U, origin, base, browser);
   await realExampleChecks(U, origin, base, browser);
+  await cardChecks(U, origin, base, browser);
 }
 
 
@@ -594,11 +597,12 @@ async function realExampleChecks(U, origin, base, browser) {
   ];
   const serve = dir => new Promise(res => { const s = createServer({ root: APP, base, candidateDir: dir }); s.listen(0, '127.0.0.1', () => res({ s, U: p => `http://127.0.0.1:${s.address().port}${base}${p}` })); });
   const good = candidateTree(mkdtempSync(resolve(tmpdir(), 'rd-good-')), { entries, defaultId: 'demo-real-02' }), badSha = candidateTree(mkdtempSync(resolve(tmpdir(), 'rd-bad-')), { entries, wrongSha: true });
-  const A = await serve(good.tree), B = await serve(badSha.tree);
+  const emptyDir = mkdtempSync(resolve(tmpdir(), 'rd-empty-')); (await import('node:fs')).writeFileSync(resolve(emptyDir, 'catalog.json'), JSON.stringify({ schema: 'liftsync-real-demo-v1', status: 'not_published', measurements: [] }));
+  const A = await serve(good.tree), B = await serve(badSha.tree), E = await serve(emptyDir);
   const t = page => page.inputValue('#rs-scrub').then(Number);
   try {
-    await check('真實範例（未核准的公開預設）：範例選單只有合成示範；說明「尚未公開」；不自動載入；本機匯入與合成示範照常可用；沒有主控台錯誤', async () => {
-      const page = await newPage(browser); await page.goto(U('results/index.html'));
+    await check('真實範例（尚未公開＝空 catalog）：範例選單只有合成示範；說明「尚未公開」；不自動載入；本機匯入與合成示範照常可用；沒有主控台錯誤', async () => {
+      const page = await newPage(browser); await page.goto(E.U('results/index.html'));
       await page.waitForFunction(() => document.querySelector('#rs-example-note')?.dataset.published !== undefined);
       eq(await page.getAttribute('#rs-example-note', 'data-published'), 'false'); ok((await page.textContent('#rs-example-note')).includes('尚未公開'), '說明尚未公開');
       eq((await page.$$eval('#rs-example option', o => o.map(x => x.value))).join(','), ',__synthetic__', '只有合成範例');
@@ -606,9 +610,19 @@ async function realExampleChecks(U, origin, base, browser) {
       await page.selectOption('#rs-example', '__synthetic__'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
       ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '合成標示');
       noProblems(page); await page.context().close();
-      const p2 = await newPage(browser); await p2.goto(U('results/index.html'));
+      const p2 = await newPage(browser); await p2.goto(E.U('results/index.html'));
       await p2.setInputFiles('#rs-file', resolve(APP, 'data/synthetic/replay/SYNTHETIC_replay_demo_v0.2.zip')); await p2.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
-      eq(await p2.locator('#rs-app').isHidden(), false, '本機匯入 ZIP 仍可用'); noProblems(p2); await p2.context().close();
+      eq(await p2.locator('#rs-app').isHidden(), false, '本機匯入 ZIP 仍可用'); eq(await p2.locator('#rs-cards-wrap').isHidden(), true, '自行匯入的資料：沒有卡片'); eq(await p2.locator('#rs-date').isVisible(), true, '維持日期選單'); noProblems(p2); await p2.context().close();
+    });
+    await check('真實範例（正式公開版）：開啟頁面直接載入 catalog 的預設範例；六張卡片；名稱／附註與 catalog 一致；沒有「本機預覽」字樣；沒有外部請求；不在畫面上出現原檔名', async () => {
+      const cat = JSON.parse((await import('node:fs')).readFileSync(resolve(APP, 'data/real-demo/catalog.json'), 'utf8'));
+      eq(cat.status, 'approved_for_public_demo', '倉庫內 catalog 已核准'); eq(cat.measurements.length, 6);
+      const page = await newPage(browser); await page.goto(U('results/index.html')); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+      eq(await page.locator('.rs-pick').count(), 6); eq((await page.$$eval('.rs-pick-time', e => e.map(x => x.textContent))).join(','), cat.measurements.map(m => m.label).join(','), '附註 = catalog 日期時間（已依日期時間排序）');
+      const pressed = await page.$$eval('.rs-pick', b => b.map(x => x.getAttribute('aria-pressed'))); eq(pressed.indexOf('true'), cat.measurements.findIndex(m => m.id === cat.default_id), 'default_id 被選取');
+      ok(!(await page.textContent('#rs-example-note')).includes('本機預覽'), '正式版沒有預覽字樣'); ok((await page.textContent('#rs-banner')).includes('去識別化展示資料'), '標示去識別化');
+      
+      ok(!page.requests.some(u => !u.startsWith(origin) && !u.startsWith('blob:') && !u.startsWith('data:')), '沒有外部請求'); noProblems(page); await page.context().close();
     });
     await check('真實範例（本機預覽候選資料）：開啟頁面直接載入預設範例；標示 REAL＋去識別化；日期／測量選單；五次分段；警示可點擊跳轉；不使用合成標記', async () => {
       const page = await newPage(browser); await page.goto(A.U('results/index.html'));
@@ -620,7 +634,7 @@ async function realExampleChecks(U, origin, base, browser) {
       eq(await page.locator('#rs-strokes button').count(), 5, '五次'); ok(await page.locator('#rs-alert-list button').count() >= 1, '有警示');
       const first = page.locator('#rs-alert-list button').first(), j = Number(await first.getAttribute('data-jump')); await first.click(); await page.waitForTimeout(250); ok(Math.abs((await t(page)) - j) < 0.06, `警示跳轉 ${await t(page)} ≈ ${j}`);
       const kinds = await page.$$eval('#rs-alert-list button', b => b.map(x => x.dataset.alert.split('-')[0])); ok(kinds.includes('imu') && kinds.includes('emg'), `兩種警示 ${kinds}`);
-      await page.selectOption('#rs-date', '2026-10-03'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('2026-10-03 14:45'), '切換到 10/03 14:45（同一套版面與規則）');
+      await page.click('.rs-pick >> nth=0'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('2026-10-03 14:45'), '切換到 10/03 14:45（同一套版面與規則）');
       eq(await page.locator('#rs-strokes button').count(), 5); for (const sel of ['.rs-left #rs-body svg', '.rs-center #rs-emg svg', '.rs-center #rs-imu svg', '.rs-right #rs-rms', '.rs-transport #rs-play']) ok(await page.locator(sel).count() > 0, sel);
       ok(!page.requests.some(u => !u.startsWith(`http://127.0.0.1:${A.s.address().port}`) && !u.startsWith('blob:') && !u.startsWith('data:')), '沒有外部請求');
       noProblems(page); await page.context().close();
@@ -635,16 +649,87 @@ async function realExampleChecks(U, origin, base, browser) {
       const dates = await page.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-03') && dates.includes('2026-11-22'), `真實與合成並存 ${dates}`);
       await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('SYNTHETIC'), '切到合成'); ok(!(await page.textContent('#rs-banner')).includes('去識別化'), '合成不顯示去識別化標籤');
       await page.selectOption('#rs-date', '2026-10-03'); await page.waitForTimeout(300); ok((await page.textContent('#rs-banner')).includes('去識別化展示資料'), '切回真實範例');
+      eq(await page.locator('#rs-cards-wrap').isHidden(), true, '真實與合成混合：不顯示卡片，維持日期／測量選單'); eq(await page.locator('#rs-date').isVisible(), true);
       await page.locator('#rs-import > summary').click().catch(() => {}); if (await page.locator('#rs-import').evaluate(e => !e.open)) await page.locator('#rs-import > summary').click();
       await page.click('#rs-clear'); eq(await page.locator('#rs-app').isHidden(), true, '清除全部'); await page.selectOption('#rs-example', '__all__'); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
-      eq((await page.$$eval('#rs-date option', o => o.length)), 2, '全部真實範例（2 個日期）');
+      eq((await page.$$eval('#rs-date option', o => o.length)), 2, '全部真實範例（2 個日期）'); eq(await page.locator('.rs-pick').count(), 2, '清除後只剩真實範例 → 卡片再次出現');
       noProblems(page); await page.context().close();
     });
     await check('真實範例：SHA-256 與索引不符 → 拒絕載入並顯示原因，不顯示任何資料', async () => {
       const page = await newPage(browser); await page.goto(B.U('results/index.html')); await page.waitForFunction(() => /SHA-256 與索引不一致/.test(document.querySelector('#rs-status').textContent), null, { timeout: 30000 });
       eq(await page.locator('#rs-app').isHidden(), true); ok(await page.locator('#rs-status.err').count() === 1, '以錯誤樣式顯示'); noProblems(page); await page.context().close();
     });
-  } finally { A.s.close(); B.s.close(); }
+  } finally { A.s.close(); B.s.close(); E.s.close(); }
+}
+
+// ─── V0.4.2：實測資料卡片 ────────────────────────────────────────────────
+async function cardChecks(U, origin, base, browser) {
+  const { tmpdir } = await import('node:os'); const { mkdtempSync } = await import('node:fs');
+  const { candidateTree } = await import('../lib/real-demo-fixture.mjs');
+  const SIX = [['2026-10-01T05:05:00.000Z', '2026/10/01 13:05'], ['2026-10-01T09:41:00.000Z', '2026/10/01 17:41'], ['2026-10-04T15:26:00.000Z', '2026/10/04 23:26'], ['2026-10-08T03:33:00.000Z', '2026/10/08 11:33'], ['2026-10-08T03:38:00.000Z', '2026/10/08 11:38'], ['2026-10-08T09:52:00.000Z', '2026/10/08 17:52']];
+  const entries = SIX.map(([startedAt, label], i) => ({ id: `demo-real-0${i + 1}`, startedAt, seed: 21 + i * 5, label, date: label.slice(0, 10).replaceAll('/', '-'), time: label.slice(11) }));
+  // 為了驗證「依日期時間排序」，catalog 刻意以亂序列出
+  const tree = candidateTree(mkdtempSync(resolve(tmpdir(), 'rd-six-')), { entries, defaultId: 'demo-real-04' });
+  const fs = await import('node:fs'); const cp = resolve(tree.tree, 'catalog.json'), cat = JSON.parse(fs.readFileSync(cp, 'utf8')); cat.measurements.reverse(); fs.writeFileSync(cp, JSON.stringify(cat));
+  const srv = await new Promise(res => { const s = createServer({ root: APP, base, candidateDir: tree.tree }); s.listen(0, '127.0.0.1', () => res({ s, u: p => `http://127.0.0.1:${s.address().port}${base}${p}` })); });
+  const state = page => page.evaluate(() => { const hash = t => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return x; }; return ({ pressed: [...document.querySelectorAll('.rs-pick')].map(b => b.getAttribute('aria-pressed')), banner: document.querySelector('#rs-banner').textContent, alerts: [...document.querySelectorAll('#rs-alert-list button')].map(b => b.textContent).join('|'), emg: hash(document.querySelector('#rs-emg svg')?.innerHTML ?? ''), imu: hash(document.querySelector('#rs-imu svg')?.innerHTML ?? ''), t: document.querySelector('#rs-scrub').value, max: document.querySelector('#rs-scrub').max }); });
+  try {
+    await check('實測資料卡片（桌面）：六筆 → 六張卡片「實測資料 1～6」依日期時間排序；日期時間為小字附註；預設選取實測資料 4（aria-pressed）；3 欄 × 2 列、大小一致；隱藏日期／測量選單', async () => {
+      const page = await newPage(browser); await page.goto(srv.u('results/index.html')); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+      eq(await page.locator('.rs-pick').count(), 6, '六張卡片');
+      const cards = await page.$$eval('.rs-pick', b => b.map(x => ({ name: x.querySelector('.rs-pick-name').textContent, time: x.querySelector('.rs-pick-time').textContent, pressed: x.getAttribute('aria-pressed'), tag: x.tagName, nf: parseFloat(getComputedStyle(x.querySelector('.rs-pick-name')).fontSize), tf: parseFloat(getComputedStyle(x.querySelector('.rs-pick-time')).fontSize) })));
+      eq(cards.map(c => c.name).join(','), '實測資料 1,實測資料 2,實測資料 3,實測資料 4,實測資料 5,實測資料 6', '名稱依序');
+      eq(cards.map(c => c.time).join(','), SIX.map(x => x[1]).join(','), '日期時間附註（catalog 亂序也依日期時間排序）'); ok(cards.every(c => c.tag === 'BUTTON'), '都是 button');
+      eq(cards.map(c => c.pressed).join(','), 'false,false,false,true,false,false', '預設選取實測資料 4（default_id = demo-real-04）'); ok(cards.every(c => c.tf < c.nf * 0.75), '日期時間是小字，不是主要視覺焦點');
+      ok((await page.textContent('#rs-banner')).includes('2026-10-08 11:33'), '橫幅顯示實測資料 4 的時間');
+      eq(await page.locator('.rs-pickers').isHidden(), true, '全是公開展示資料：日期／測量選單隱藏'); eq(await page.locator('#rs-cards-wrap').isVisible(), true);
+      const bb = await page.$$eval('.rs-pick', b => b.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
+      eq(new Set(bb.map(b => b[0])).size, 3, '3 欄'); eq(new Set(bb.map(b => b[1])).size, 2, '2 列'); eq(new Set(bb.map(b => b[2])).size, 1, '寬度一致'); eq(new Set(bb.map(b => b[3])).size, 1, '高度一致');
+      const color = await page.$eval('.rs-pick[aria-pressed="true"]', e => getComputedStyle(e).borderColor); eq(color, 'rgb(202, 255, 50)', '已選取＝萊姆綠外框');
+      ok((await page.$eval('.rs-pick[aria-pressed="false"]', e => getComputedStyle(e).borderColor)) !== 'rgb(202, 255, 50)', '未選取＝一般卡片');
+      noProblems(page); await page.context().close();
+    });
+    await check('實測資料卡片：點擊任一張立即切換（EMG／IMU 圖、警示清單、右側同步數值、時間軸歸零），不需再選日期或按確認；aria-pressed 同步；可用鍵盤操作', async () => {
+      const page = await newPage(browser); await page.goto(srv.u('results/index.html')); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+      const seen = new Map(); const snap = async () => { const s = await state(page); return { ...s, key: `${s.emg}/${s.imu}/${s.alerts}` }; };
+      let prev = await snap(); seen.set('4', prev.key);
+      for (const n of [1, 6, 2, 5, 3, 4]) {
+        await page.click(`.rs-pick >> nth=${n - 1}`); await page.waitForTimeout(250);
+        const s = await snap(); eq(s.pressed.filter(x => x === 'true').length, 1, '只有一張被選取'); eq(s.pressed[n - 1], 'true', `實測資料 ${n} 被選取`);
+        ok(s.banner.includes(SIX[n - 1][1].slice(0, 10).replaceAll('/', '-') + ' ' + SIX[n - 1][1].slice(11)), `橫幅切到實測資料 ${n}`);
+        eq(Number(s.t), 0, '時間軸歸零'); ok(s.key !== prev.key, `圖表／警示已切換（${n}）`); seen.set(String(n), s.key);
+        const sel = await page.inputValue('#rs-run'); eq(await page.$eval('#rs-run', e => e.selectedOptions[0].textContent.includes('真實')), true, '隱藏選單與卡片同步');
+        prev = s;
+      }
+      ok(new Set(seen.values()).size >= 5, `六筆資料的圖表／警示各不相同（${new Set(seen.values()).size}）`);
+      eq(seen.get('4'), (await snap()).key, '回到實測資料 4 與一開始相同');
+      await page.click('#rs-alert-list button >> nth=0'); await page.waitForTimeout(200); ok(Number(await page.inputValue('#rs-scrub')) > 0, '警示點擊仍會跳到時間軸位置');
+      await page.focus('.rs-pick >> nth=1'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); eq((await state(page)).pressed[1], 'true', '鍵盤 Enter 可切換');
+      noProblems(page); await page.context().close();
+    });
+    await check('實測資料卡片（手機 390／360 px）：2 欄排列、觸控目標 ≥ 44px、版面不橫向溢出、已選取狀態明顯', async () => {
+      for (const w of [390, 360]) {
+        const page = await newPage(browser, w, 800); await page.goto(srv.u('results/index.html')); await page.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 });
+        const bb = await page.$$eval('.rs-pick', b => b.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
+        eq(bb.length, 6); eq(new Set(bb.map(b => b[0])).size, 2, `${w}px：2 欄`); eq(new Set(bb.map(b => b[1])).size, 3, `${w}px：3 列`); ok(bb.every(b => b[3] >= 44 && b[2] >= 100), `${w}px：觸控範圍 ${bb[0]}`);
+        const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); ok(m.sw <= m.cw, `${w}px 無橫向溢出 ${m.sw}>${m.cw}`);
+        ok(bb.every(b => b[0] >= 0 && b[0] + b[2] <= w), `${w}px 卡片在視窗內`);
+        await page.click('.rs-pick >> nth=1'); await page.waitForTimeout(250); eq((await state(page)).pressed[1], 'true', '手機點擊切換');
+        noProblems(page); await page.context().close();
+      }
+    });
+    await check('實測資料卡片：合成示範、自行匯入、混合資料都維持日期／測量選單（不顯示卡片）', async () => {
+      const page = await newPage(browser); await page.goto(U('results/index.html?example=none')); await page.click('#rs-demo'); await page.waitForFunction(() => /找到 \d+ 次/.test(document.querySelector('#rs-status').textContent), null, { timeout: 40000 });
+      eq(await page.locator('#rs-cards-wrap').isHidden(), true, '合成示範：沒有卡片'); eq(await page.locator('.rs-pick').count(), 0); eq(await page.locator('.rs-pickers').isVisible(), true);
+      await page.selectOption('#rs-date', '2026-11-22'); await page.waitForTimeout(200); eq(await page.locator('#rs-run option').count() >= 1, true, '日期選單仍可切換'); noProblems(page); await page.context().close();
+      const m = await browser.newPage(); // 混合：先載入真實範例，再加入合成示範
+      await m.goto(srv.u('results/index.html?example=none')); await m.waitForFunction(() => document.querySelector('#rs-example-note')?.dataset.published === 'true');
+      await m.selectOption('#rs-example', '__all__'); await m.waitForSelector('#rs-app:not([hidden])', { timeout: 30000 }); eq(await m.locator('.rs-pick').count(), 6, '全部真實 → 六張卡片');
+      await m.locator('#rs-import > summary').click(); await m.selectOption('#rs-example', '__synthetic__'); await m.waitForFunction(() => document.querySelector('#rs-cards-wrap').hidden, null, { timeout: 40000 });
+      eq(await m.locator('.rs-pickers').isVisible(), true, '混合：回到日期／測量選單'); const dates = await m.$$eval('#rs-date option', o => o.map(x => x.value)); ok(dates.includes('2026-10-01') && dates.includes('2026-11-22'), `混合日期 ${dates}`);
+      await m.selectOption('#rs-date', '2026-10-08'); await m.waitForTimeout(200); eq(await m.locator('#rs-run option').count(), 3, '10/08 有三次測量'); await m.close();
+    });
+  } finally { srv.s.close(); }
 }
 
 // ─── 研究工具（檢查站、分析頁） ─────────────────────────────────────────

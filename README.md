@@ -2,7 +2,7 @@
 
 **實驗資料檢查站 ＋ 實驗分析頁 ＋ 歷史數據回放與警示分析** — 國立陽明交通大學醫療設計實驗課程團隊作品 LiftSync 的獨立研究副本。延續 [LiftSync Data Lab v0.1.0](docs/SOURCE_COMMITS.md)（`d8f58a2`），在同一個靜態網站中加入兩個研究工具。**不接手正式產品維護，也不評分任何人的動作。**
 
-- 目前版本：**Research Lab V0.4.1**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
+- 目前版本：**Research Lab V0.4.2**（分支 `replay-v0.2`，建立於 `research-lab-v0.1` 之上；`main` 保持 Data Lab v0.1.0）
 - 介面：繁體中文，專業術語英文；深色研究介面、橘色識別
 - 技術：原生 HTML／CSS／JavaScript ES modules，**零執行期依賴**；純邏輯與 UI 分離
 - 來源 commit：見 [`docs/SOURCE_COMMITS.md`](docs/SOURCE_COMMITS.md)
@@ -25,6 +25,10 @@
 - **V0.1 規則引擎（`app/replay/rules.mjs`）未修改**；預設沙盒參數與 V0.1 結果逐項相同（測試與 CLI 皆核對）。
 - 沒有影片人工標註或其他獨立標準答案時：**不宣稱準確率、靈敏度、特異度，也不判定最佳門檻**；Roll 為裝置相對角度，不等同人體後仰角度。
 - 文件：[`docs/SANDBOX_AND_SENSITIVITY.md`](docs/SANDBOX_AND_SENSITIVITY.md)。
+
+## V0.4.2：實測資料卡片
+
+載入的資料全是公開去識別化真實展示資料時，「訓練成果回放」頁以「實測資料 1～6」卡片切換測量（日期時間為小字附註）；合成示範、自行匯入或混合資料仍用日期／測量選單。
 
 ## V0.4.1 新增：真實實驗範例（去識別化展示資料）
 
